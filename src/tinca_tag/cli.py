@@ -18,6 +18,12 @@ from .detect import Detection, bridge_choices, detect
 from .diagnose import Diagnosis, diagnose
 from .render import InvalidHost, connect_url, save, terminal_str, validate_host
 
+# The QR holds an offline tinca:// link, which dead-ends on a phone without Tinca.
+# This line tells the person holding the phone where to get the app (ADR 0013).
+# Printed text only: nothing here makes a network call.
+INSTALL_HINT = "No Tinca yet? Get it at https://aurilabs.tech/tinca"
+SCAN_PROMPT = "Scan with your phone camera."
+
 
 def _add_detection_flags(p: argparse.ArgumentParser) -> None:
     """The bridge-detection flags shared by ``qr`` and ``doctor``."""
@@ -144,9 +150,12 @@ def cmd_qr(args: argparse.Namespace) -> int:
     kind, path = _resolve_output(args.kind, args.out)
     if kind is None:
         sys.stdout.write(terminal_str(url))
+        sys.stdout.flush()  # piped, stdout is buffered: keep the line under the QR
+        print(f"{SCAN_PROMPT} {INSTALL_HINT}", file=sys.stderr)
     else:
         written = save(url, path, kind=kind)
         print(f"Saved {kind.upper()} QR to {written}")
+        print(INSTALL_HINT, file=sys.stderr)
     return 0
 
 

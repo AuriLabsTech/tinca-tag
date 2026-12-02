@@ -39,6 +39,65 @@ def test_qr_ascii_to_stdout(monkeypatch, capsys):
     assert "tinca://connect?host=192.168.1.50&port=8765&secure=0&protocol=foxglove-ws" in out.err
 
 
+def test_qr_ascii_says_where_to_get_tinca(monkeypatch, capsys):
+    # ADR 0013: the QR dead-ends on a phone without Tinca; the line under it says where
+    # to get the app. It goes to stderr so stdout stays the QR alone.
+    _patch_detect(monkeypatch, _ok_detection())
+    assert cli.main(["qr"]) == 0
+    out = capsys.readouterr()
+    hint = "Scan with your phone camera. No Tinca yet? Get it at https://aurilabs.tech/tinca"
+    assert hint in out.err
+    assert "aurilabs.tech" not in out.out
+
+
+def test_qr_hint_comes_after_the_qr_when_piped(monkeypatch):
+    # Piped, stdout is block-buffered and stderr is not: without a flush the line
+    # meant to sit under the QR lands above it in `qr 2>&1 | tee qr.log`.
+    log = []
+
+    class Buffered:
+        def __init__(self):
+            self.pending = []
+
+        def write(self, s):
+            self.pending.append(s)
+
+        def flush(self):
+            log.extend(self.pending)
+            self.pending.clear()
+
+    class Unbuffered:
+        def write(self, s):
+            log.append(s)
+
+        def flush(self):
+            pass
+
+    out = Buffered()
+    monkeypatch.setattr(cli.sys, "stdout", out)
+    monkeypatch.setattr(cli.sys, "stderr", Unbuffered())
+    _patch_detect(monkeypatch, _ok_detection())
+    assert cli.main(["qr"]) == 0
+    out.flush()  # what the interpreter does at exit
+    text = "".join(log)
+    assert text.index("█") < text.index("No Tinca yet?")
+
+
+def test_qr_file_output_says_where_to_get_tinca(monkeypatch, capsys, tmp_path):
+    # No QR is on screen in file mode, so the line does not tell anyone to scan.
+    _patch_detect(monkeypatch, _ok_detection())
+    assert cli.main(["qr", "--out", str(tmp_path / "robot.png")]) == 0
+    err = capsys.readouterr().err
+    assert "No Tinca yet? Get it at https://aurilabs.tech/tinca" in err
+    assert "Scan with your phone camera" not in err
+
+
+def test_qr_failure_prints_no_install_hint(monkeypatch, capsys):
+    _patch_detect(monkeypatch, _ok_detection(endpoint=None, notes=["no bridge"]))
+    assert cli.main(["qr"]) == 1
+    assert "aurilabs.tech" not in capsys.readouterr().err
+
+
 def test_qr_name_appended_to_link(monkeypatch, capsys):
     _patch_detect(monkeypatch, _ok_detection())
     assert cli.main(["qr", "--name", "My Robot"]) == 0
