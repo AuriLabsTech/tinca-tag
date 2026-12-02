@@ -37,7 +37,7 @@ The QR encodes a Tinca deep link:
 tinca://connect?host=<host>&port=<port>&secure=<0|1>&protocol=<rosbridge|foxglove-ws>
 ```
 
-You scan the QR with your phone's camera or any QR reader. Because it is a deep link, your phone offers to open it in Tinca, which fills in the connection for you; you then tap Connect. (A scanner built into the Tinca app is planned for later, and the same QR will work there too.) Nothing in the link is secret; on a trusted LAN it simply tells the app where the bridge is. Treat the address as you would any other service address on your network.
+You scan the QR with your phone's camera or any QR reader. Because it is a deep link, your phone offers to open it in Tinca, which fills in the connection for you; you then tap Connect. (A scanner built into the Tinca app is planned for later, and the same QR will work there too.) The link only opens Tinca if the app is installed, so `qr` prints a line in the terminal saying where to get it: https://aurilabs.tech/tinca. The line is not part of the QR image, so on a printed sticker add it yourself. Nothing in the link is secret; on a trusted LAN it simply tells the app where the bridge is. Treat the address as you would any other service address on your network.
 
 ## License
 

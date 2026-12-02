@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+### Added
+
+- `qr` prints a terminal line saying where to get Tinca (`https://aurilabs.tech/tinca`), because a phone without the app cannot open the link. The line goes to stderr, so the QR on stdout stays clean for piping, and nothing is fetched.
+
 ## [0.1.0] - 2026-12-02
 
 First release.
