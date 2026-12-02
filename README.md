@@ -18,8 +18,6 @@ It is strictly optional. Tinca connects to any standard rosbridge or foxglove_br
 pip install tinca-tag
 ```
 
-(Not published yet. Pre-release builds will be installable with `pip install --pre tinca-tag`.)
-
 ## Usage
 
 ```
