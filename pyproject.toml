@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tinca-tag"
-version = "0.1.0.dev4"
+version = "0.1.0"
 description = "Scan-to-connect QR codes for ROS 2 robots, for the Tinca app."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -13,9 +13,10 @@ license-files = ["LICENSE"]
 authors = [{ name = "Auri Labs", email = "hello@aurilabs.tech" }]
 keywords = ["ros2", "rosbridge", "foxglove", "qr", "tinca", "robotics"]
 classifiers = [
-  "Development Status :: 2 - Pre-Alpha",
+  "Development Status :: 3 - Alpha",
   "Environment :: Console",
   "Intended Audience :: Developers",
+  "Operating System :: MacOS",
   "Operating System :: POSIX :: Linux",
   "Programming Language :: Python :: 3",
   "Topic :: Scientific/Engineering",
