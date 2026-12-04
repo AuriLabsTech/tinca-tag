@@ -1,8 +1,8 @@
 """Deep-link URL to QR (ADR 0002).
 
 Offline rendering with ``segno`` only (a core dep). Error correction is fixed at level
-H (~30%) so a centered Tinca logo can be composited later without breaking decode
-(ADR 0002, verified by the CP-B round-trip test). No network calls happen here.
+H (~30%) so the centred Tinca logo on the branded SVG (:mod:`.brand`) does not break
+decode (ADR 0002, verified by the round-trip tests). No network calls happen here.
 """
 
 from __future__ import annotations
@@ -39,17 +39,32 @@ def png_bytes(url: str, *, scale: int = 8, border: int = 4) -> bytes:
 
 
 def save(
-    url: str, path: str | Path, *, kind: str | None = None, scale: int = 8, border: int = 4
+    url: str,
+    path: str | Path,
+    *,
+    kind: str | None = None,
+    name: str | None = None,
+    hint: bool = True,
+    scale: int = 8,
+    border: int = 4,
 ) -> Path:
     """Write the QR for ``url`` to ``path``.
 
     ``kind`` ("png" / "svg") overrides the format; otherwise it is inferred from the
-    file extension. Returns the resolved path.
+    file extension. An SVG is the branded Tinca card (:mod:`.brand`), titled ``name``,
+    with the install line unless ``hint`` is false; a PNG is the plain code, and
+    ``name`` and ``hint`` do not apply to it. ``scale`` and ``border`` apply to the PNG
+    only: the card has its own fixed proportions. Returns the resolved path.
     """
     path = Path(path)
     if kind is None:
         kind = path.suffix.lstrip(".").lower() or "png"
     if kind not in _KINDS:
-        raise ValueError(f"unsupported output kind: {kind!r} (expected png or svg)")
-    make_qr(url).save(str(path), kind=kind, scale=scale, border=border)
+        raise ValueError(f"unsupported output kind: {kind!r} (expected png, svg or txt)")
+    if kind == "svg":
+        from .brand import branded_svg  # brand builds on make_qr above
+
+        path.write_text(branded_svg(url, name=name, hint=hint), encoding="utf-8")
+    else:
+        make_qr(url).save(str(path), kind=kind, scale=scale, border=border)
     return path
