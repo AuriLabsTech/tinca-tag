@@ -119,7 +119,7 @@ def test_no_bridge_with_explicit_port_has_no_scan_warning():
 
 
 def test_found_default_bridge_still_warns_when_ports_could_not_be_listed():
-    """Seen live 11-26: a tinca-lab bridge on 9090 was emitted, the one on 8766 unseen."""
+    """Seen live 11-26: a bridge on 9090 was emitted, a second one on 8766 unseen."""
     det = _detect(
         {("127.0.0.1", 9090): ROS, ("192.168.1.50", 9090): ROS},
         scan_available_fn=lambda: False,
