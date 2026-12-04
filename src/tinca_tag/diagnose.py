@@ -166,7 +166,7 @@ def _found_checks(detection, bind_status_fn) -> list[Check]:
 
 
 def _scan_hint(host, port, enumeration_available_fn, listening_count_fn) -> str | None:
-    """Only surface --port when we genuinely could not auto-scan (ADR 0009 / Q6)."""
+    """Only surface --port when we genuinely could not auto-scan (ADR 0009)."""
     if port is not None:
         return None
     if host is not None:

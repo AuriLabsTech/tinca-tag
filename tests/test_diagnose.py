@@ -60,7 +60,7 @@ def _remediation(check: Check) -> str:
     return "\n".join(check.remediation)
 
 
-# --- bridge found: reachability ladder (Q5 matrix) --------------------------------
+# --- bridge found: reachability ladder (bind, firewall, container) ---------------
 
 
 def test_reachable_on_host_is_healthy():
@@ -193,7 +193,7 @@ def test_no_ros_links_docs_without_apt_wall():
     assert "http" in rem  # a docs link instead
 
 
-# --- no bridge: conditional false-negative hint (Q6) ------------------------------
+# --- no bridge: conditional false-negative hint ------------------------------
 
 
 def test_hint_absent_when_on_host_scan_found_nothing():
