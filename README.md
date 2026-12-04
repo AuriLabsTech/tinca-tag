@@ -15,8 +15,11 @@ It is strictly optional. Tinca connects to any standard rosbridge or foxglove_br
 ## Install
 
 ```
-pip install tinca-tag
+pipx install tinca-tag        # recommended; on Ubuntu 24.04 first: sudo apt install pipx && pipx ensurepath
+pip install tinca-tag         # also works on macOS, Ubuntu 22.04, or inside a virtual environment
 ```
+
+Ubuntu 24.04 (the base of ROS 2 Jazzy) and other recent distros refuse a plain `pip install` outside a virtual environment (`externally-managed-environment`), so use pipx there. After `pipx ensurepath`, open a new terminal so the `tinca-tag` command is found.
 
 ## Usage
 
