@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format is based on 
 ### Added
 
 - `qr` prints a terminal line saying where to get Tinca (`https://aurilabs.tech/tinca`), because a phone without the app cannot open the link. The line goes to stderr, so the QR on stdout stays clean for piping, and nothing is fetched.
+- `--no-hint` leaves that line out, in the terminal and on the SVG card.
+
+### Changed
+
+- `--svg` now writes a Tinca card ready to print: rounded dots, the Tinca logo in the centre, and under the code the `--name` label, a scan line and where to get Tinca. It used to be the plain code. The PNG stays the plain code. For library callers, `render.save()` writes the same card for an SVG, and its `scale` and `border` now apply to the PNG only.
 
 ## [0.1.0] - 2026-12-02
 

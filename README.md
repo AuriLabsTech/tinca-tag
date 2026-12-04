@@ -25,7 +25,7 @@ tinca-tag qr        # detect the bridge and print a QR to connect
 tinca-tag doctor    # check the setup and report what, if anything, is wrong
 ```
 
-Both commands detect everything by default. To override what they find, use `--host`, `--port`, `--protocol`, `--secure` / `--no-secure`, or `--mdns` (emit `<hostname>.local` as the host). `qr` can also write a file with `--png` or `--svg` (and `--out <path>`), and label the robot with `--name`.
+Both commands detect everything by default. To override what they find, use `--host`, `--port`, `--protocol`, `--secure` / `--no-secure`, or `--mdns` (emit `<hostname>.local` as the host). `qr` can also write a file with `--png` or `--svg` (and `--out <path>`), and label the robot with `--name`. The SVG is a Tinca card, ready to print: the code with the Tinca logo, the robot's name, and where to get the app. The PNG is the plain code. `--no-hint` leaves out the line saying where to get Tinca, in the terminal and on the card.
 
 `doctor` only reads and advises. When something is wrong, it prints the commands to fix it; it never runs them for you. Run `tinca-tag <command> --help` for the full list.
 
@@ -37,7 +37,7 @@ The QR encodes a Tinca deep link:
 tinca://connect?host=<host>&port=<port>&secure=<0|1>&protocol=<rosbridge|foxglove-ws>
 ```
 
-You scan the QR with your phone's camera or any QR reader. Because it is a deep link, your phone offers to open it in Tinca, which fills in the connection for you; you then tap Connect. (A scanner built into the Tinca app is planned for later, and the same QR will work there too.) The link only opens Tinca if the app is installed, so `qr` prints a line in the terminal saying where to get it: https://aurilabs.tech/tinca. The line is not part of the QR image, so on a printed sticker add it yourself. Nothing in the link is secret; on a trusted LAN it simply tells the app where the bridge is. Treat the address as you would any other service address on your network.
+You scan the QR with your phone's camera or any QR reader. Because it is a deep link, your phone offers to open it in Tinca, which fills in the connection for you; you then tap Connect. (A scanner built into the Tinca app is planned for later, and the same QR will work there too.) The link only opens Tinca if the app is installed, so `qr` prints a line in the terminal saying where to get it: https://aurilabs.tech/tinca. The SVG card prints the same line under the code; the PNG does not, so on a sticker made from the PNG add it yourself. Nothing in the link is secret; on a trusted LAN it simply tells the app where the bridge is. Treat the address as you would any other service address on your network.
 
 ## License
 
