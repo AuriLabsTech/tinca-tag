@@ -67,6 +67,11 @@ def build_parser() -> argparse.ArgumentParser:
     out.add_argument("--png", dest="kind", action="store_const", const="png", help="write a PNG")
     out.add_argument("--svg", dest="kind", action="store_const", const="svg", help="write an SVG")
     qr.add_argument("--out", "-o", help="output file path (implies a file format)")
+    qr.add_argument(
+        "--no-hint",
+        action="store_true",
+        help="leave out the line saying where to get Tinca (terminal and SVG card)",
+    )
     qr.set_defaults(func=cmd_qr)
 
     doc = sub.add_parser("doctor", help="diagnose the bridge setup and guide remediation")
@@ -148,14 +153,16 @@ def cmd_qr(args: argparse.Namespace) -> int:
     _echo(det, url)
 
     kind, path = _resolve_output(args.kind, args.out)
+    hint = not args.no_hint
     if kind is None:
         sys.stdout.write(terminal_str(url))
         sys.stdout.flush()  # piped, stdout is buffered: keep the line under the QR
-        print(f"{SCAN_PROMPT} {INSTALL_HINT}", file=sys.stderr)
+        print(f"{SCAN_PROMPT} {INSTALL_HINT}" if hint else SCAN_PROMPT, file=sys.stderr)
     else:
-        written = save(url, path, kind=kind)
+        written = save(url, path, kind=kind, name=args.name, hint=hint)
         print(f"Saved {kind.upper()} QR to {written}")
-        print(INSTALL_HINT, file=sys.stderr)
+        if hint:
+            print(INSTALL_HINT, file=sys.stderr)
     return 0
 
 

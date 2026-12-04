@@ -129,6 +129,43 @@ def test_qr_writes_svg(monkeypatch, capsys, tmp_path):
     assert b"<svg" in target.read_bytes()
 
 
+def test_qr_svg_is_the_branded_card(monkeypatch, capsys, tmp_path):
+    # The SVG is the Tinca card; the name titles it.
+    _patch_detect(monkeypatch, _ok_detection())
+    target = tmp_path / "robot.svg"
+    assert cli.main(["qr", "--out", str(target), "--name", "SO-101 arm"]) == 0
+    svg = target.read_text()
+    assert ">SO-101 arm</text>" in svg
+    assert "No Tinca yet? Get it at aurilabs.tech/tinca" in svg
+
+
+def test_qr_png_stays_the_plain_code(monkeypatch, capsys, tmp_path):
+    # Only the SVG is branded for now; the PNG is the plain code.
+    from tinca_tag.render import png_bytes
+
+    _patch_detect(monkeypatch, _ok_detection())
+    target = tmp_path / "robot.png"
+    assert cli.main(["qr", "--out", str(target)]) == 0
+    url = "tinca://connect?host=192.168.1.50&port=8765&secure=0&protocol=foxglove-ws"
+    assert target.read_bytes() == png_bytes(url)
+
+
+def test_no_hint_drops_the_install_line_in_the_terminal(monkeypatch, capsys):
+    _patch_detect(monkeypatch, _ok_detection())
+    assert cli.main(["qr", "--no-hint"]) == 0
+    err = capsys.readouterr().err
+    assert "Scan with your phone camera." in err
+    assert "aurilabs.tech" not in err
+
+
+def test_no_hint_drops_the_install_line_on_the_card(monkeypatch, capsys, tmp_path):
+    _patch_detect(monkeypatch, _ok_detection())
+    target = tmp_path / "robot.svg"
+    assert cli.main(["qr", "--out", str(target), "--no-hint"]) == 0
+    assert "aurilabs.tech" not in target.read_text()
+    assert "aurilabs.tech" not in capsys.readouterr().err
+
+
 def test_qr_no_detection_returns_1(monkeypatch, capsys):
     det = Detection(
         endpoint=None,
