@@ -1,4 +1,4 @@
-"""CP-C: detection against real ROS 2 bridge containers.
+"""Live-bridge integration: detection against real ROS 2 bridge containers.
 
 Asserts that what tinca-tag detects (protocol, secure, port) matches each container's
 actual config -- the gate that caught real foxglove_bridge negotiating foxglove.sdk.v1

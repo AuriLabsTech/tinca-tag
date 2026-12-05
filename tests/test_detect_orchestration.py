@@ -1,7 +1,7 @@
 """detect() orchestration: rung precedence, overrides, LAN host, reachability.
 
 I/O is injected (probe / lan-ip / listening-ports / container) so these run with no
-network. CP-C covers the same paths against real bridge containers.
+network. The live-bridge integration suite covers the same paths against real bridge containers.
 """
 
 from tinca_tag.detect import detect

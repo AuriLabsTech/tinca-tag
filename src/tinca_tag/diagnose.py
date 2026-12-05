@@ -1,13 +1,14 @@
-"""The diagnostic tree behind ``tinca-tag doctor`` (ADR 0009).
+"""The diagnostic tree behind ``tinca-tag doctor``.
 
 Builds on ``detect()``: takes its :class:`~tinca_tag.detect.Detection` plus injected
 fact-gatherers (bind status, proc availability, listening count, ROS env, installed
 bridges) and returns a pure :class:`Diagnosis` -- an ordered list of typed
 :class:`Check`s with an overall pass/fail exit code. All logic is stdlib and pure, so
-every branch is unit-testable; CP-D covers the two container-only modes.
+every branch is unit-testable; the doctor vantage integration tests cover the two
+container-only modes.
 
 Remediation copy mirrors the Tinca "Troubleshooting connection" card (the single source
-of truth) so the two cannot drift; see ADR 0004/0007/0009.
+of truth) so the two cannot drift.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ _LAUNCH = {
 }
 # package -> launch args appended to every printed launch command, so actions work.
 # foxglove_bridge advertises no action endpoint (`_action/...`) unless include_hidden is
-# true (measured by the Tinca lab, 2026-10-11). rosbridge 2.0.8 (Humble) defaults both
+# true (measured against a live bridge). rosbridge 2.0.8 (Humble) defaults both
 # thread args to false, so a cancel or service call waits behind a running action goal
 # (measured by ros-mobile-bridge, 2026-10-14); later distros default to true.
 _EXTRA_ARGS = {
@@ -104,7 +105,7 @@ def _default_listening_count() -> int:
 
 
 def _reachability_check(endpoint, bind_status_fn) -> Check:
-    """On-host: name the single confident cause from the bind-address signal (ADR 0009)."""
+    """On-host: name the single confident cause from the bind-address signal."""
     status = bind_status_fn(endpoint.port)
     if status == "loopback":
         return Check(
@@ -166,7 +167,7 @@ def _found_checks(detection, bind_status_fn) -> list[Check]:
 
 
 def _scan_hint(host, port, enumeration_available_fn, listening_count_fn) -> str | None:
-    """Only surface --port when we genuinely could not auto-scan (ADR 0009)."""
+    """Only surface --port when we genuinely could not auto-scan."""
     if port is not None:
         return None
     if host is not None:
@@ -221,7 +222,8 @@ def _missing_check(
         )
 
     # An unpublished container port is invisible from the host, so "no bridge here" is
-    # often a containerized bridge that never reached the LAN (card step 2 / ADR 0009).
+    # often a containerized bridge that never reached the LAN (the troubleshooting
+    # card's port-publishing step).
     remediation.append(
         "If the bridge runs in a container, publish its port to the host (ports: "
         '["8765:8765"] / ["9090:9090"]) or use network_mode: host; an unpublished port '
@@ -246,7 +248,7 @@ def diagnose(
     bridge_installed_fn=rosenv.installed_bridges,
     rerun: str = "tinca-tag doctor",
 ) -> Diagnosis:
-    """Diagnose a bridge setup from a :class:`Detection`, per ADR 0009.
+    """Diagnose a bridge setup from a :class:`Detection`.
 
     ``rerun`` is the command as the user typed it; a "pick one" list suggests it back
     with ``--port`` added.
@@ -257,7 +259,7 @@ def diagnose(
     if detection.ok:
         checks = _found_checks(detection, bind_status_fn)
         if port is None and host is None and not enumeration_available_fn():
-            # The found bridge works, but a failed scan may hide a second one (ADR 0012).
+            # The found bridge works, but a failed scan may hide a second one.
             checks.append(
                 Check(
                     "scan",

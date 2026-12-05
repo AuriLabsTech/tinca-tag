@@ -1,4 +1,4 @@
-"""WebSocket handshake probe (ADR 0003).
+"""WebSocket handshake probe.
 
 Distinguishes the two bridges by the negotiated WS subprotocol, not by port:
 foxglove_bridge advertises ``foxglove.websocket.v1`` in the 101 response; rosbridge
@@ -6,7 +6,7 @@ does not. One probe, offering the foxglove subprotocol, settles both "is this a 
 and "which bridge". A plain-TCP attempt then a TLS attempt also settles ``secure``.
 
 Probing the robot's own bridge on the LAN is detection, not an outbound network call:
-nothing leaves the LAN, so the offline-core promise (ADR 0002, which forbids hosted /
+nothing leaves the LAN, so the offline-core promise (no hosted or
 internet round-trips) holds. ``secure`` probing does not verify the cert -- bridges
 commonly use self-signed TLS, and this is a reachability check, not a trust boundary.
 """
@@ -25,7 +25,7 @@ from ..endpoint import Protocol
 # documented token; foxglove_bridge 3.x (the Foxglove SDK) negotiates foxglove.sdk.v1.
 # Crucially, foxglove_bridge REJECTS a handshake (HTTP 400) that offers no subprotocol it
 # supports, so we must offer every known token. rosbridge ignores the offer and 101s
-# without echoing one. Verified against real bridges in CP-C; see ADR 0003.
+# without echoing one. Verified against real bridges in the integration suite.
 FOXGLOVE_SUBPROTOCOLS = ("foxglove.sdk.v1", "foxglove.websocket.v1")
 _SWITCHING_PROTOCOLS = 101
 _HEADER_END = b"\r\n\r\n"
@@ -87,7 +87,7 @@ def classify(resp: HandshakeResponse) -> Protocol | None:
         return None
     if any(sub in resp.subprotocols for sub in FOXGLOVE_SUBPROTOCOLS):
         return "foxglove-ws"
-    return "rosbridge"  # a 101 without a foxglove subprotocol (ADR 0003)
+    return "rosbridge"  # a 101 without a foxglove subprotocol
 
 
 def _handshake_over(sock: socket.socket, host: str, port: int) -> Protocol | None:
@@ -126,7 +126,7 @@ def probe(host: str, port: int, *, timeout: float = _DEFAULT_TIMEOUT) -> ProbeRe
     """Probe ``host:port``; return the bridge protocol + secure flag, or ``None``.
 
     Tries plain WS first, then TLS, so ``secure`` reflects what the server actually
-    speaks (ADR 0003's TLS-handshake rung).
+    speaks.
     """
     proto = _probe_once(host, port, use_tls=False, timeout=timeout)
     if proto is not None:

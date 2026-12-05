@@ -1,7 +1,7 @@
-name: Integration (CP-C)
+name: Integration (live bridges)
 
-# CP-C launches real ROS 2 bridge containers, so it is too heavy for every PR. Run it on
-# demand and on a weekly schedule. GitHub's ubuntu runners ship Docker.
+# The integration suite launches real ROS 2 bridge containers, so it is too heavy for
+# every PR. Run it on demand and on a weekly schedule. GitHub's ubuntu runners ship Docker.
 on:
   workflow_dispatch:
   schedule:

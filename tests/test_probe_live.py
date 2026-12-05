@@ -3,7 +3,7 @@
 The pure tests cover parse/classify; this covers the actual connect -> send -> recv
 path. It uses a minimal thread-backed server that replies with a 101 handshake,
 optionally echoing the foxglove subprotocol. Real bridges (TLS, nonstandard ports) are
-covered by the containerized CP-C suite.
+covered by the containerized live-bridge integration suite.
 """
 
 import socket

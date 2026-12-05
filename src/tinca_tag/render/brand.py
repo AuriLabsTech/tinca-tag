@@ -1,4 +1,4 @@
-"""The branded SVG: the connect QR on a Tinca card (ADR 0002 branding, ADR 0013).
+"""The branded SVG: the connect QR on a Tinca card, with the install line.
 
 Rounded dots, circle eyes in a darker gold, the Tinca mark in the centre, and a dark
 card under the code with the robot name, the scan line and where to get Tinca. Written

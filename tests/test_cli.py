@@ -1,7 +1,7 @@
 """CLI wiring for `tinca-tag qr`: echo, URL, output formats, exit codes.
 
 `detect` is patched to keep these offline; the detection rungs themselves are covered by
-test_detect_orchestration and CP-C.
+test_detect_orchestration and the live-bridge integration suite.
 """
 
 import pytest
@@ -40,7 +40,7 @@ def test_qr_ascii_to_stdout(monkeypatch, capsys):
 
 
 def test_qr_ascii_says_where_to_get_tinca(monkeypatch, capsys):
-    # ADR 0013: the QR dead-ends on a phone without Tinca; the line under it says where
+    # The QR dead-ends on a phone without Tinca; the line under it says where
     # to get the app. It goes to stderr so stdout stays the QR alone.
     _patch_detect(monkeypatch, _ok_detection())
     assert cli.main(["qr"]) == 0

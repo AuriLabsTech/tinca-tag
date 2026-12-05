@@ -1,8 +1,9 @@
-"""diagnose() decision tree: the pure logic behind `tinca-tag doctor` (ADR 0009).
+"""diagnose() decision tree: the pure logic behind `tinca-tag doctor`.
 
 Fact-gatherers are injected (bind status / proc availability / listening count / ROS
-env / installed bridges), so every branch runs with no network and no containers. CP-D
-covers the two container-only modes (port-not-published, installed-but-not-running).
+env / installed bridges), so every branch runs with no network and no containers. The
+doctor vantage integration tests cover the two container-only modes (port-not-published,
+installed-but-not-running).
 """
 
 from tinca_tag.detect import Detection
@@ -97,12 +98,12 @@ def test_in_container_warns_and_steers_to_host_without_failing():
     assert vantage.status == "warn"
     assert "container" in vantage.detail.lower()
     assert "host" in _remediation(vantage).lower()
-    # a warn does not fail the run (ADR 0009 exit semantics)
+    # a warn does not fail the run: only a fail sets exit code 1
     assert _check(diag, "reachable").status == "warn"
     assert diag.exit_code == 0
 
 
-# --- no bridge: ADR 0004 tree -----------------------------------------------------
+# --- no bridge: installed? running? ROS present? ----------------------------------
 
 
 def test_no_bridge_installed_not_running_prints_foxglove_launch():
@@ -151,7 +152,7 @@ def test_foxglove_launch_has_no_rosbridge_args():
 
 
 # foxglove_bridge hides every action endpoint (`_action/...`) unless include_hidden
-# is true, so a stock launch has no goal, cancel or status (Tinca lab, 2026-10-11).
+# is true, so a stock launch has no goal, cancel or status.
 def test_loopback_bind_fix_for_foxglove_includes_hidden():
     diag = _diagnose(_found(reachable=False), bind_status_fn=lambda port: "loopback")
     rem = _remediation(_check(diag, "reachable"))
@@ -177,7 +178,8 @@ def test_no_bridge_not_installed_recommends_foxglove_apt():
 
 
 def test_no_bridge_mentions_container_publish():
-    # port-not-published surfaces here from the on-host vantage (ADR 0009 / card step 2)
+    # port-not-published surfaces here from the on-host vantage (the troubleshooting
+    # card's port-publishing step)
     rem = _remediation(_check(_diagnose(_none()), "bridge"))
     assert "network_mode: host" in rem
     assert "unpublished port" in rem
@@ -217,7 +219,7 @@ def test_hint_suggests_port_when_ports_cannot_be_enumerated():
 
 
 def test_found_bridge_warns_when_ports_cannot_be_enumerated():
-    # Seen live 11-26 (ADR 0012): a default-port bridge was found while the scan that
+    # Seen live on macOS: a default-port bridge was found while the scan that
     # would have shown a second one could not run. Still exit 0: the found bridge works.
     diag = _diagnose(_found(ROS), enumeration_available_fn=lambda: False)
     scan = _check(diag, "scan")

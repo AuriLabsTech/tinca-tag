@@ -1,8 +1,8 @@
-"""Listening-socket enumeration (ADR 0003, rung 2).
+"""Listening-socket enumeration.
 
 Stdlib only. Linux reads ``/proc/net/tcp{,6}``; macOS, which has no ``/proc``, parses
 ``nettop -L 1 -m tcp -n -J state`` (read-only, no root needed; psutil needs root there,
-and netstat prints nothing under an ad-hoc-signed Python on macOS 27.2.1, ADR 0012).
+and netstat prints nothing under an ad-hoc-signed Python on macOS 27.2.1).
 This finds candidate ports for nonstandard bridge setups; the WS handshake in ``ws.py``
 then confirms which, if any, are real bridges. Returns nothing on other hosts, or if
 nettop fails, where detection falls back to the default-port probe and says so.
@@ -105,7 +105,7 @@ def _run_nettop() -> str | None:
 
     Output with no listener at all also counts as a failure: a Mac always has system
     listeners, so an empty list means the scan was filtered or the format changed, and
-    reading it as "no ports" would hide a running bridge (ADR 0012).
+    reading it as "no ports" would hide a running bridge.
     """
     try:
         result = subprocess.run(
@@ -150,8 +150,7 @@ def listening_ports(*, include_loopback: bool = False) -> list[int]:
     """Return distinct listening TCP ports on this host, best LAN-reachable first.
 
     Empty where enumeration is unavailable (see :func:`enumeration_available`).
-    Loopback-only ports are excluded by default because a phone cannot reach them
-    (ADR 0007).
+    Loopback-only ports are excluded by default because a phone cannot reach them.
     """
     ports: list[int] = []
     for sock in _all_listening():
@@ -171,7 +170,7 @@ def enumeration_available() -> bool:
 
 
 def bind_status(port: int) -> str:
-    """How ``port`` is bound on this host, for the doctor's reachability tree (ADR 0009).
+    """How ``port`` is bound on this host, for the doctor's reachability tree.
 
     ``"exposed"`` (bound to a routable address, e.g. ``0.0.0.0``, so the LAN can reach it),
     ``"loopback"`` (bound to ``127.0.0.1``/``::1`` only, so a phone cannot), or ``"absent"``

@@ -1,4 +1,4 @@
-"""ROS 2 environment facts for the doctor's no-bridge tree (ADR 0004, 0009).
+"""ROS 2 environment facts for the doctor's no-bridge tree.
 
 Pure filesystem/env reads -- no subprocess, no sourcing the ROS setup -- so it stays
 "read + render + advise, zero side effects." Bridges are laid down by apt under

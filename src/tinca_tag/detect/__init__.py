@@ -1,4 +1,4 @@
-"""Bridge and endpoint detection (ADR 0003, 0007).
+"""Bridge and endpoint detection.
 
 Produces a validated :class:`~tinca_tag.endpoint.Endpoint` by reading the actual running
 config, in source precedence: explicit flags override; otherwise a WS-handshake probe of
@@ -6,7 +6,7 @@ the default ports (9090/8765) and then this host's other listening ports settles
 protocol, and secure. Every candidate is probed; if more than one bridge answers, no
 endpoint is chosen and the caller lists them (:func:`bridge_choices`). The emitted
 ``host`` is always the LAN-reachable address (never a container IP or localhost),
-validated by probing it the way the phone would (ADR 0007).
+validated by probing it the way the phone would.
 
 The pip CLI lives on these rungs (process/socket enumeration, default-port probe, flags);
 the ros2 ament variant adds the authoritative ROS-param rung on top. I/O is injected so
@@ -119,12 +119,12 @@ def detect(
     in_container_fn=container.in_container,
     scan_available_fn=sockets.enumeration_available,
 ) -> Detection:
-    """Resolve a LAN-reachable :class:`Endpoint`, reading reality per ADR 0003/0007."""
+    """Resolve a LAN-reachable :class:`Endpoint`, from the running config, defaults last."""
     notes: list[str] = []
     inside = in_container_fn()
     lan_ip = lan_ip_fn()
 
-    # 1. The host that goes in the QR -- always LAN-reachable (ADR 0006/0007).
+    # 1. The host that goes in the QR -- always LAN-reachable, since the phone dials it.
     if host:
         emit_host = host
     elif mdns:
@@ -141,7 +141,7 @@ def detect(
         source = "flags"
     else:
         # Without --port this host's ports are scanned. The "could not list ports"
-        # warning (ADR 0012) is given only when neither --port nor --host was passed:
+        # warning is given only when neither --port nor --host was passed:
         # with --host the user already pointed at a machine.
         local_scan_due = port is None and not host
         listening = ports_fn() if port is None else []
@@ -172,7 +172,7 @@ def detect(
 
         found = [FoundBridge(c, r.protocol, r.secure) for _, c, r in hits]
         if len(hits) > 1:
-            # Never guess: a QR for the wrong bridge is a broken QR (ADR 0003).
+            # Never guess: a QR for the wrong bridge is a broken QR.
             return Detection(
                 endpoint=None,
                 source="probe",
@@ -223,12 +223,12 @@ def detect(
         host=emit_host, port=known_port, protocol=known_proto, secure=bool(known_secure)
     )
 
-    # 4. Reachability: probe the emitted host the way the phone will (ADR 0007).
+    # 4. Reachability: probe the emitted host the way the phone will.
     reachable: bool | None = None
     if inside:
         notes.append(
-            f"Running inside a container; cannot verify a phone can reach {emit_host} "
-            "(ADR 0007). Run on the host for a verified QR."
+            f"Running inside a container; cannot verify a phone can reach {emit_host}. "
+            "Run on the host for a verified QR."
         )
     elif emit_host.endswith(".local"):
         notes.append(f"Cannot verify .local reachability from here ({emit_host}).")

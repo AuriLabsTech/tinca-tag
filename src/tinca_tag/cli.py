@@ -1,9 +1,9 @@
 """Command-line entry point.
 
 ``tinca-tag qr`` detects the running bridge, echoes what it found for confirmation
-(ADR 0003), and renders the Tinca connect QR. ``tinca-tag doctor`` (ADR 0009) diagnoses
-the setup and guides remediation, and doubles as a health check. Offline: the only
-sockets touched are the robot's own bridge on the LAN.
+so a wrong guess is caught before it is shared, and renders the Tinca connect QR.
+``tinca-tag doctor`` diagnoses the setup and guides remediation, and doubles as a
+health check. Offline: the only sockets touched are the robot's own bridge on the LAN.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from .diagnose import Diagnosis, diagnose
 from .render import InvalidHost, connect_url, save, terminal_str, validate_host
 
 # The QR holds an offline tinca:// link, which dead-ends on a phone without Tinca.
-# This line tells the person holding the phone where to get the app (ADR 0013).
+# This line tells the person holding the phone where to get the app.
 # Printed text only: nothing here makes a network call.
 INSTALL_HINT = "No Tinca yet? Get it at https://aurilabs.tech/tinca"
 SCAN_PROMPT = "Scan with your phone camera."
@@ -108,7 +108,7 @@ def _yes_no(value: bool | None) -> str:
 
 
 def _echo(det: Detection, url: str) -> None:
-    """Print the detected config for confirmation before emitting (ADR 0003)."""
+    """Print the detected config for confirmation before emitting."""
     ep = det.endpoint
     lines = [
         "tinca-tag: detected bridge",
@@ -179,7 +179,7 @@ def _doctor_summary(diag: Diagnosis) -> str:
 
 
 def _doctor_report(diag: Diagnosis) -> str:
-    """Render the diagnosis as a plain-text health report (markers, no emojis; ADR 0009)."""
+    """Render the diagnosis as a plain-text health report (markers, no emojis)."""
     lines = ["tinca-tag doctor", ""]
     for check in diag.checks:
         lines.append(f"  {_MARKERS[check.status]:<7}{check.name:<11}{check.detail}")
