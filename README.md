@@ -14,12 +14,33 @@ It is strictly optional. Tinca connects to any standard rosbridge or foxglove_br
 
 ## Install
 
-```
-pipx install tinca-tag        # recommended; on Ubuntu 24.04 first: sudo apt install pipx && pipx ensurepath
-pip install tinca-tag         # also works on macOS, Ubuntu 22.04, or inside a virtual environment
-```
+1. Install pipx, then open a new terminal so the `tinca-tag` command will be found.
 
-Ubuntu 24.04 (the base of ROS 2 Jazzy) and other recent distros refuse a plain `pip install` outside a virtual environment (`externally-managed-environment`), so use pipx there. After `pipx ensurepath`, open a new terminal so the `tinca-tag` command is found.
+   On Ubuntu 22.04 or newer, or Debian 12 or newer:
+
+   <!-- install-check -->
+   ```
+   sudo apt update && sudo apt install pipx && pipx ensurepath
+   ```
+
+   On macOS, with Homebrew: `brew install pipx && pipx ensurepath`
+
+2. Install tinca-tag:
+
+   <!-- install-check -->
+   ```
+   pipx install tinca-tag
+   ```
+
+3. With your bridge running:
+
+   ```
+   tinca-tag qr
+   ```
+
+Already inside a virtual environment? Then `pip install tinca-tag` replaces steps 1 and 2. Outside one, a plain `pip install` is refused (`externally-managed-environment`) on Ubuntu 24.04 (the base of ROS 2 Jazzy), on Homebrew's Python and on other recent systems.
+
+tinca-tag needs Python 3.9 or newer, so Ubuntu 20.04 (Python 3.8) is not supported. CI types steps 1 and 2 on fresh Ubuntu 24.04, Ubuntu 22.04 and Debian 12 containers on every change.
 
 ## Usage
 
