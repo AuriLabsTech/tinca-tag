@@ -4,7 +4,7 @@ Scan-to-connect QR codes for ROS 2 robots.
 
 `tinca-tag` runs on your robot, detects the ROS 2 bridge you already have running (rosbridge or foxglove_bridge), and prints a QR code. Scan it with your phone's camera and Tinca opens with the host, port, and protocol already filled in, so you just tap Connect. No reading off an IP, switching apps, and typing `host:port` by hand. Because the QR is built from the robot's live network address, it keeps working across reboots and DHCP changes.
 
-> Status: pre-alpha. `qr` and `doctor` both work, but options and output may still change before 0.1.0. See [ROADMAP.md](ROADMAP.md).
+> Status: 0.1.0, early. `qr` and `doctor` both work; options and output may still change before 1.0. See [ROADMAP.md](ROADMAP.md).
 
 ## Why
 
