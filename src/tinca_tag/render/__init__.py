@@ -1,4 +1,4 @@
-"""Rendering: Endpoint to deep link and QR (ADR 0001, 0002).
+"""Rendering: Endpoint to deep link and QR.
 
 Consumes an :class:`~tinca_tag.endpoint.Endpoint` and produces the
 ``tinca://connect?...`` URL and the QR (ASCII / PNG / SVG). Offline: no network calls.

@@ -1,4 +1,4 @@
-"""CP-C harness: run real ROS 2 bridge containers and assert detection matches.
+"""Live-bridge integration harness: run real ROS 2 bridge containers and assert detection matches.
 
 Heavy and Docker-dependent, so this suite is marked ``integration`` and excluded from the
 default `pytest` run (see pyproject ``addopts``). Run it explicitly:

@@ -1,4 +1,4 @@
-"""CP-A: golden conformance for the deep-link URL (ADR 0001).
+"""Deep-link golden tests: conformance for the deep-link URL.
 
 These pin ``Endpoint -> exact tinca:// string``, mirroring the app's ``targetFromParams``
 and the sims-web emitter (``URLSearchParams`` order: host, port, secure, protocol).

@@ -1,4 +1,4 @@
-"""LAN address resolution (ADR 0006, 0007).
+"""LAN address resolution.
 
 The ``host`` in the QR must be LAN-reachable for a phone -- never a container IP or
 localhost. The primary LAN IP is found with the stdlib UDP-socket trick: a datagram
@@ -30,6 +30,6 @@ def primary_lan_ip() -> str | None:
 
 
 def mdns_host() -> str:
-    """Return the host's mDNS ``.local`` name (the ``--mdns`` host, ADR 0006)."""
+    """Return the host's mDNS ``.local`` name (the ``--mdns`` host, stable across DHCP changes)."""
     name = socket.gethostname().split(".")[0]
     return f"{name}.local"

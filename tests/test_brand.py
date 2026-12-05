@@ -1,4 +1,4 @@
-"""The branded SVG (ADR 0002 branding, ADR 0013 install line on the card).
+"""The branded SVG: the QR on a Tinca card, with the install line on the card.
 
 The round-trip rasterizes the real SVG file with resvg and decodes it with zxing-cpp,
 so what is tested is what a phone camera sees on screen or on a print. A must-fail

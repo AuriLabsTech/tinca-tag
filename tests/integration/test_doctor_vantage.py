@@ -1,6 +1,6 @@
-"""CP-D: doctor's vantage-sensitive modes against a real ROS 2 container (ADR 0009).
+"""Doctor vantage integration: doctor's vantage-sensitive modes against a real ROS 2 container.
 
-The pure decision tree is covered by unit tests (test_diagnose). CP-D exercises only what
+The pure decision tree is covered by unit tests (test_diagnose). This suite exercises only what
 containers uniquely prove: the fact-gatherers (rosenv / sockets / container) and the
 in-container vantage, run *inside* a real ROS install. detect()+diagnose() are stdlib-only
 (no segno), so we mount the source read-only and `docker exec` them -- the image (which

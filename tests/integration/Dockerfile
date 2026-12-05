@@ -1,4 +1,4 @@
-# CP-C fixture image: a real ROS 2 Humble with both bridges and a self-signed cert.
+# Integration fixture image: a real ROS 2 Humble with both bridges and a self-signed cert.
 # Each test scenario runs this image with a different launch command (rosbridge /
 # foxglove, default / nonstandard port, plain / TLS) and asserts detection matches.
 FROM ros:humble

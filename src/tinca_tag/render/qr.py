@@ -1,8 +1,8 @@
-"""Deep-link URL to QR (ADR 0002).
+"""Deep-link URL to QR.
 
 Offline rendering with ``segno`` only (a core dep). Error correction is fixed at level
 H (~30%) so the centred Tinca logo on the branded SVG (:mod:`.brand`) does not break
-decode (ADR 0002, verified by the round-trip tests). No network calls happen here.
+decode (verified by the round-trip tests). No network calls happen here.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import segno
 
-# ADR 0002: level H tolerates a centered logo; CP-B pins that the QR still decodes.
+# Level H tolerates a centered logo; the QR round-trip tests pin that it still decodes.
 ERROR_LEVEL = "h"
 
 # Map output format to the kind segno expects, so callers pass a friendly name.
@@ -32,7 +32,7 @@ def terminal_str(url: str, *, border: int = 2, compact: bool = True) -> str:
 
 
 def png_bytes(url: str, *, scale: int = 8, border: int = 4) -> bytes:
-    """Return PNG bytes for ``url`` (used by file output and the CP-B round-trip)."""
+    """Return PNG bytes for ``url`` (used by file output and the QR round-trip tests)."""
     buf = io.BytesIO()
     make_qr(url).save(buf, kind="png", scale=scale, border=border)
     return buf.getvalue()

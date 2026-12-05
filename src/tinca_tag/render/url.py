@@ -1,11 +1,11 @@
-"""Endpoint to deep-link URL (ADR 0001).
+"""Endpoint to deep-link URL.
 
 Builds the frozen ``tinca://connect?host=&port=&secure=&protocol=`` string from an
 :class:`~tinca_tag.endpoint.Endpoint`. The contract is shared with the Tinca app and
 the sims-web companion page; this mirrors the byte shape that page emits via
 ``URLSearchParams`` (param order ``host, port, secure, protocol``) so all three
 consumers stay conformant. Do not reorder or rename params without coordinating the
-contract (ADR 0001).
+contract with the app and the other emitters.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ SCHEME = "tinca"
 
 
 class InvalidHost(ValueError):
-    """Raised when a host is not a bare hostname / IP (ADR 0001)."""
+    """Raised when a host is not a bare hostname / IP, as the deep-link contract requires."""
 
 
 def validate_host(host: str) -> str:
@@ -49,7 +49,7 @@ def connect_url(endpoint: Endpoint, name: str | None = None) -> str:
 
     Param order matches the sims-web emitter (``host, port, secure, protocol``) so
     the emitted string is byte-identical to the proven companion page. ``name`` is an
-    optional additive param (ADR 0006); the app ignores unknown params today, so it is
+    optional additive param; the app ignores unknown params today, so it is
     safe to include for the printed-sticker label.
     """
     host = validate_host(endpoint.host)

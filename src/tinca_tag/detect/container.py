@@ -1,4 +1,4 @@
-"""Vantage detection: are we inside a container? (ADR 0007).
+"""Vantage detection: are we inside a container?
 
 On-host is the recommended vantage for a containerized bridge: it sees the real LAN IP
 and the published ports. Run inside the container, tinca-tag cannot verify host-side

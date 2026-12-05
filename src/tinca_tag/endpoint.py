@@ -1,4 +1,4 @@
-"""The Endpoint type: the seam between detection and rendering (ADR 0008).
+"""The Endpoint type: the seam between detection and rendering.
 
 ``detect/`` produces an Endpoint; ``render/`` consumes one. The deep-link URL and
 the QR are pure functions of an Endpoint. Keep this module free of detection and
@@ -17,7 +17,7 @@ Protocol = Literal["rosbridge", "foxglove-ws"]
 class Endpoint:
     """A bridge endpoint a phone can connect to.
 
-    Fields map directly onto the frozen deep-link contract (ADR 0001):
+    Fields map directly onto the frozen deep-link contract the Tinca app reads:
     ``tinca://connect?host=&port=&secure=&protocol=``.
     """
 

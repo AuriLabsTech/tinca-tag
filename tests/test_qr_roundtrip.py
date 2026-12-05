@@ -1,8 +1,8 @@
-"""CP-B: QR integrity. Render -> decode == exact contract string.
+"""QR round-trip: render -> decode == exact contract string.
 
-Renders the QR to PNG, decodes it back, and asserts the decoded payload equals the
-deep-link URL byte-for-byte at the ADR-0002 error level (H). If a centered logo is
-added later, this is the test that proves it still decodes.
+Renders the plain QR to PNG, decodes it back, and asserts the decoded payload equals
+the deep-link URL byte-for-byte at error correction level H. The branded SVG with the
+centered logo has its own decode tests in test_brand.py.
 """
 
 import io

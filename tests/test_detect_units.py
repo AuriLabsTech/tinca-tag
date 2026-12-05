@@ -1,7 +1,7 @@
 """Unit tests for the pure detection logic (no sockets, no /proc needed).
 
 The socket I/O (probe) and live /proc reads are exercised by the containerized
-integration suite (CP-C); here we pin the parsing/classification that decides
+integration suite; here we pin the parsing/classification that decides
 protocol, secure, and candidate ports.
 """
 
@@ -9,7 +9,7 @@ import pytest
 
 from tinca_tag.detect import container, lan, sockets, ws
 
-# --- ws handshake: build / parse / classify (ADR 0003) ---------------------------
+# --- ws handshake: build / parse / classify --------------------------------------
 
 
 def test_build_handshake_offers_all_foxglove_subprotocols():
@@ -66,7 +66,7 @@ def test_new_ws_key_is_16_bytes_base64():
     assert len(base64.b64decode(key)) == 16
 
 
-# --- /proc/net/tcp parsing (ADR 0003 rung 2) -------------------------------------
+# --- /proc/net/tcp parsing (listening-socket enumeration) ------------------------
 
 # port 9090 = 0x2382 bound to 0.0.0.0 (LISTEN), port 8765 = 0x223D bound to 127.0.0.1,
 # plus an ESTABLISHED row (state 01) that must be ignored.
@@ -101,7 +101,7 @@ def test_ipv6_loopback_detection():
     assert socks[0].loopback_only is True
 
 
-# --- container vantage (ADR 0007) ------------------------------------------------
+# --- container vantage -----------------------------------------------------------
 
 
 def test_cgroup_detects_docker():
@@ -116,7 +116,7 @@ def test_cgroup_plain_host_is_false():
     assert container.cgroup_indicates_container("0::/init.scope") is False
 
 
-# --- LAN helpers (ADR 0006) ------------------------------------------------------
+# --- LAN helpers -----------------------------------------------------------------
 
 
 def test_mdns_host_strips_domain_and_appends_local():
