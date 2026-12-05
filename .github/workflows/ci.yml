@@ -25,3 +25,28 @@ jobs:
       - name: No private cockpit references in the package
         run: "! grep -rniI 'cockpit' src tests"
       - run: pytest
+
+  # Types the README's marked install steps on a clean Ubuntu, as a reader would, so an
+  # install line that fails goes red here before anyone copies it. It installs the
+  # released tinca-tag from PyPI: it checks the instructions, not this branch's code.
+  readme-install:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:24.04", "ubuntu:22.04", "debian:12"]
+    container: ${{ matrix.image }}
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@v4
+      # A robot already has sudo, and a person answers apt's prompt; the bare image has
+      # neither, so the harness supplies them. It then empties the package lists, as ROS
+      # images do, so the README's own `apt update` is what makes pipx findable.
+      - name: Make the image look like a robot's shell
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq sudo
+          echo 'APT::Get::Assume-Yes "true";' > /etc/apt/apt.conf.d/90assume-yes
+          rm -rf /var/lib/apt/lists/*
+      - run: bash scripts/readme-install-check.sh README.md
