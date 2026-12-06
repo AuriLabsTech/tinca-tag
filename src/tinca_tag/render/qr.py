@@ -19,6 +19,29 @@ ERROR_LEVEL = "h"
 _KINDS = {"png", "svg", "txt"}
 
 
+class FormatClash(ValueError):
+    """The requested format is not the one the file name says (``kind`` vs ``path``)."""
+
+    def __init__(self, kind: str, path: str | Path) -> None:
+        super().__init__(kind, path)  # both in args, so pickling rebuilds it
+        self.kind = kind
+        self.path = Path(path)
+
+    def __str__(self) -> str:
+        return f"{self.kind} output does not match the file name {self.path}"
+
+
+def check_kind(kind: str, path: str | Path) -> None:
+    """Raise :class:`FormatClash` when ``path`` ends in another format's extension.
+
+    Only the two image extensions (.png and .svg, any case) can clash, since a viewer
+    or printer trusts them; any other name (.txt, .jpg, none) takes ``kind`` as it is.
+    """
+    suffix = Path(path).suffix.lstrip(".").lower()
+    if suffix in ("png", "svg") and suffix != kind:
+        raise FormatClash(kind, Path(path))
+
+
 def make_qr(url: str) -> segno.QRCode:
     """Build the QR symbol for ``url`` at the fixed error-correction level."""
     return segno.make(url, error=ERROR_LEVEL)
@@ -55,12 +78,16 @@ def save(
     with the install line unless ``hint`` is false; a PNG is the plain code, and
     ``name`` and ``hint`` do not apply to it. ``scale`` and ``border`` apply to the PNG
     only: the card has its own fixed proportions. Returns the resolved path.
+
+    Raises :class:`FormatClash` before writing anything when ``kind`` contradicts the
+    file's extension (see :func:`check_kind`).
     """
     path = Path(path)
     if kind is None:
         kind = path.suffix.lstrip(".").lower() or "png"
     if kind not in _KINDS:
         raise ValueError(f"unsupported output kind: {kind!r} (expected png, svg or txt)")
+    check_kind(kind, path)
     if kind == "svg":
         from .brand import branded_svg  # brand builds on make_qr above
 

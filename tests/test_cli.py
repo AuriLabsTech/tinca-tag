@@ -129,6 +129,49 @@ def test_qr_writes_svg(monkeypatch, capsys, tmp_path):
     assert b"<svg" in target.read_bytes()
 
 
+def test_qr_out_into_a_missing_folder_is_a_clean_error(monkeypatch, capsys, tmp_path):
+    # A path that cannot be written gets one line and exit 1, not a traceback.
+    _patch_detect(monkeypatch, _ok_detection())
+    target = tmp_path / "missing" / "robot.png"
+    assert cli.main(["qr", "--out", str(target)]) == 1
+    out = capsys.readouterr()
+    assert f"tinca-tag: could not write {target}:" in out.err
+    assert "Saved" not in out.out
+    assert "aurilabs.tech" not in out.err
+
+
+@pytest.mark.parametrize(
+    ("flag", "name"),
+    [("--svg", "robot.png"), ("--png", "robot.svg"), ("--svg", "robot.PNG")],
+)
+def test_qr_format_flag_clashing_with_the_out_suffix_is_refused(
+    monkeypatch, capsys, tmp_path, flag, name
+):
+    # `--svg --out robot.png` used to write SVG text into a .png that viewers refuse.
+    # The clash is refused before detection runs, and nothing is written.
+    def no_detect(**kwargs):
+        raise AssertionError("detection ran before the arguments were checked")
+
+    monkeypatch.setattr(cli, "detect", no_detect)
+    target = tmp_path / name
+    assert cli.main(["qr", flag, "--out", str(target)]) == 2
+    err = capsys.readouterr().err
+    assert f"tinca-tag: {flag} does not match --out {target}" in err
+    assert not target.exists()
+
+
+@pytest.mark.parametrize(
+    ("flags", "start"), [(["--svg"], b"<svg"), ([], b"\x89PNG"), (["--png"], b"\x89PNG")]
+)
+def test_qr_neutral_suffix_still_writes(monkeypatch, capsys, tmp_path, flags, start):
+    # Only a .png/.svg name can clash; any other name takes the flag's format (PNG
+    # with no flag), as before.
+    _patch_detect(monkeypatch, _ok_detection())
+    target = tmp_path / "robot.txt"
+    assert cli.main(["qr", *flags, "--out", str(target)]) == 0
+    assert target.read_bytes().startswith(start)
+
+
 def test_qr_svg_is_the_branded_card(monkeypatch, capsys, tmp_path):
     # The SVG is the Tinca card; the name titles it.
     _patch_detect(monkeypatch, _ok_detection())
