@@ -112,6 +112,29 @@ def test_save_writes_the_branded_card_for_svg(tmp_path):
     assert _texts(path.read_text()) == ["Arm", "Scan with your phone camera to open in Tinca"]
 
 
+@pytest.mark.parametrize(("kind", "name"), [("svg", "robot.png"), ("png", "robot.SVG")])
+def test_save_refuses_a_kind_that_clashes_with_the_file_name(tmp_path, kind, name):
+    # SVG text in a .png (or PNG bytes in a .svg) is a file viewers and printers refuse.
+    # The rule lives in render, so library callers get it too, not only the CLI.
+    from tinca_tag.render import FormatClash, save
+
+    target = tmp_path / name
+    with pytest.raises(FormatClash):
+        save(URL, target, kind=kind)
+    assert not target.exists()
+
+
+def test_format_clash_survives_a_process_boundary():
+    # A caller running save() in a worker process gets the error back pickled.
+    import pickle
+
+    from tinca_tag.render import FormatClash
+
+    err = pickle.loads(pickle.dumps(FormatClash("svg", "a.png")))
+    assert (err.kind, str(err.path)) == ("svg", "a.png")
+    assert str(err) == "svg output does not match the file name a.png"
+
+
 def test_long_capitals_title_stays_inside_the_card():
     # Bold capitals are wider than an average glyph. Render and look at the card's
     # side margins on the title's band: no title-coloured pixel may reach them.

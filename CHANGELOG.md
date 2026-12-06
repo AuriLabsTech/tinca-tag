@@ -12,6 +12,11 @@ All notable changes to this project are documented here. The format is based on 
 ### Changed
 
 - `--svg` now writes a Tinca card ready to print: rounded dots, the Tinca logo in the centre, and under the code the `--name` label, a scan line and where to get Tinca. It used to be the plain code. The PNG stays the plain code. For library callers, `render.save()` writes the same card for an SVG, and its `scale` and `border` now apply to the PNG only.
+- A format flag that contradicts the `--out` name (`--svg --out robot.png`, `--png --out robot.svg`) is refused with exit 2, before detection runs, instead of writing a file that viewers refuse. For library callers, `render.save()` raises `render.FormatClash` in the same case.
+
+### Fixed
+
+- `qr --out` into a folder that does not exist, or any path that cannot be written, prints `tinca-tag: could not write <path>: <reason>` and exits 1, instead of a Python traceback.
 
 ## [0.1.0] - 2026-12-02
 

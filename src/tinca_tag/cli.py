@@ -16,7 +16,15 @@ from pathlib import Path
 from . import __version__
 from .detect import Detection, bridge_choices, detect
 from .diagnose import Diagnosis, diagnose
-from .render import InvalidHost, connect_url, save, terminal_str, validate_host
+from .render import (
+    FormatClash,
+    InvalidHost,
+    check_kind,
+    connect_url,
+    save,
+    terminal_str,
+    validate_host,
+)
 
 # The QR holds an offline tinca:// link, which dead-ends on a phone without Tinca.
 # This line tells the person holding the phone where to get the app.
@@ -82,10 +90,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _resolve_output(kind: str | None, out: str | None) -> tuple[str | None, Path | None]:
-    """Decide (kind, path): None kind means ASCII to stdout."""
+    """Decide (kind, path): None kind means ASCII to stdout.
+
+    Raises render's ``FormatClash`` when a --png/--svg flag contradicts the --out name,
+    so the CLI can refuse it before detection runs.
+    """
     if out:
         suffix = Path(out).suffix.lstrip(".").lower()
         resolved = kind or (suffix if suffix in ("png", "svg") else "png")
+        check_kind(resolved, out)
         return resolved, Path(out)
     if kind:
         return kind, Path(f"tinca-qr.{kind}")
@@ -132,6 +145,16 @@ def cmd_qr(args: argparse.Namespace) -> int:
         except InvalidHost as exc:
             print(f"tinca-tag: invalid --host: {exc}", file=sys.stderr)
             return 2
+    try:
+        kind, path = _resolve_output(args.kind, args.out)
+    except FormatClash:
+        other = "svg" if args.kind == "png" else "png"
+        print(
+            f"tinca-tag: --{args.kind} does not match --out {args.out}. "
+            f"Name the file .{args.kind}, or use --{other}.",
+            file=sys.stderr,
+        )
+        return 2
 
     det = detect(
         host=args.host,
@@ -152,14 +175,17 @@ def cmd_qr(args: argparse.Namespace) -> int:
     url = connect_url(det.endpoint, name=args.name)
     _echo(det, url)
 
-    kind, path = _resolve_output(args.kind, args.out)
     hint = not args.no_hint
     if kind is None:
         sys.stdout.write(terminal_str(url))
         sys.stdout.flush()  # piped, stdout is buffered: keep the line under the QR
         print(f"{SCAN_PROMPT} {INSTALL_HINT}" if hint else SCAN_PROMPT, file=sys.stderr)
     else:
-        written = save(url, path, kind=kind, name=args.name, hint=hint)
+        try:
+            written = save(url, path, kind=kind, name=args.name, hint=hint)
+        except OSError as exc:
+            print(f"tinca-tag: could not write {path}: {exc.strerror or exc}", file=sys.stderr)
+            return 1
         print(f"Saved {kind.upper()} QR to {written}")
         if hint:
             print(INSTALL_HINT, file=sys.stderr)
