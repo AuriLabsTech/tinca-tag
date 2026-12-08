@@ -112,9 +112,13 @@ def test_save_writes_the_branded_card_for_svg(tmp_path):
     assert _texts(path.read_text()) == ["Arm", "Scan with your phone camera to open in Tinca"]
 
 
-@pytest.mark.parametrize(("kind", "name"), [("svg", "robot.png"), ("png", "robot.SVG")])
+@pytest.mark.parametrize(
+    ("kind", "name"),
+    [("svg", "robot.png"), ("png", "robot.SVG"), ("png", "sticker.jpg"), ("png", "robot.txt")],
+)
 def test_save_refuses_a_kind_that_clashes_with_the_file_name(tmp_path, kind, name):
-    # SVG text in a .png (or PNG bytes in a .svg) is a file viewers and printers refuse.
+    # A file whose extension names another format (SVG text in a .png, PNG bytes in a
+    # .svg, .jpg or .txt) is one viewers, printers and print shops refuse.
     # The rule lives in render, so library callers get it too, not only the CLI.
     from tinca_tag.render import FormatClash, save
 
@@ -122,6 +126,15 @@ def test_save_refuses_a_kind_that_clashes_with_the_file_name(tmp_path, kind, nam
     with pytest.raises(FormatClash):
         save(URL, target, kind=kind)
     assert not target.exists()
+
+
+@pytest.mark.parametrize("name", ["robot", "qr-10.0.0.5", "arm_v1.2"])
+def test_save_infers_png_when_the_name_claims_no_format(tmp_path, name):
+    # Same rule as the CLI: a dot that does not end in a file format is not a format.
+    from tinca_tag.render import save
+
+    path = save(URL, tmp_path / name)
+    assert path.read_bytes().startswith(b"\x89PNG")
 
 
 def test_format_clash_survives_a_process_boundary():

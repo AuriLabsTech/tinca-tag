@@ -18,6 +18,17 @@ ERROR_LEVEL = "h"
 # Map output format to the kind segno expects, so callers pass a friendly name.
 _KINDS = {"png", "svg", "txt"}
 
+# Extensions that name a file format a viewer, printer or print shop would trust: a
+# file under one of these must hold that format. Other dotted names claim nothing.
+FORMAT_EXTENSIONS = frozenset(
+    {
+        *_KINDS,
+        *("svgz", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff", "heic", "avif"),
+        *("pdf", "eps", "html", "htm"),
+    }
+)
+# Left out on purpose: short ones that also end ordinary names (.ai, .ps, .md).
+
 
 class FormatClash(ValueError):
     """The requested format is not the one the file name says (``kind`` vs ``path``)."""
@@ -32,13 +43,15 @@ class FormatClash(ValueError):
 
 
 def check_kind(kind: str, path: str | Path) -> None:
-    """Raise :class:`FormatClash` when ``path`` ends in another format's extension.
+    """Raise :class:`FormatClash` when ``path`` names a file format other than ``kind``.
 
-    Only the two image extensions (.png and .svg, any case) can clash, since a viewer
-    or printer trusts them; any other name (.txt, .jpg, none) takes ``kind`` as it is.
+    A viewer, printer or print shop trusts the extension, so PNG bytes under a .jpg
+    or .txt name are as broken as SVG text under a .png one. The check ignores case.
+    A name whose last dot ends in no file format (none, an IP, a version such as
+    ``arm_v1.2``) claims no format and takes ``kind`` as it is.
     """
     suffix = Path(path).suffix.lstrip(".").lower()
-    if suffix in ("png", "svg") and suffix != kind:
+    if suffix in FORMAT_EXTENSIONS and suffix != kind:
         raise FormatClash(kind, Path(path))
 
 
@@ -73,9 +86,11 @@ def save(
 ) -> Path:
     """Write the QR for ``url`` to ``path``.
 
-    ``kind`` ("png" / "svg") overrides the format; otherwise it is inferred from the
-    file extension. An SVG is the branded Tinca card (:mod:`.brand`), titled ``name``,
-    with the install line unless ``hint`` is false; a PNG is the plain code, and
+    ``kind`` ("png", "svg" or "txt", a text QR) overrides the format; otherwise it is
+    inferred from the file extension, and a name that claims no format (see
+    :func:`check_kind`) is a PNG. An unsupported ``kind``, or an inferred one such as
+    "jpg", raises ``ValueError``. An SVG is the branded Tinca card (:mod:`.brand`),
+    titled ``name``, with the install line unless ``hint`` is false; a PNG is the plain code, and
     ``name`` and ``hint`` do not apply to it. ``scale`` and ``border`` apply to the PNG
     only: the card has its own fixed proportions. Returns the resolved path.
 
@@ -84,7 +99,8 @@ def save(
     """
     path = Path(path)
     if kind is None:
-        kind = path.suffix.lstrip(".").lower() or "png"
+        suffix = path.suffix.lstrip(".").lower()
+        kind = suffix if suffix in FORMAT_EXTENSIONS else "png"
     if kind not in _KINDS:
         raise ValueError(f"unsupported output kind: {kind!r} (expected png, svg or txt)")
     check_kind(kind, path)
