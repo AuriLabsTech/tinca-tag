@@ -161,13 +161,46 @@ def test_qr_format_flag_clashing_with_the_out_suffix_is_refused(
 
 
 @pytest.mark.parametrize(
+    ("flags", "name", "message"),
+    [
+        ([], "sticker.jpg", "--out {t} asks for a .jpg file, and tinca-tag writes .png or .svg."),
+        ([], "robot.txt", "--out {t} asks for a .txt file, and tinca-tag writes .png or .svg."),
+        (["--png"], "sticker.JPEG", "--png does not match --out {t}. Name the file .png."),
+        (["--svg"], "robot.txt", "--svg does not match --out {t}. Name the file .svg."),
+    ],
+)
+def test_qr_out_name_it_cannot_write_is_refused(
+    monkeypatch, capsys, tmp_path, flags, name, message
+):
+    # `--out sticker.jpg` used to write PNG bytes under a .jpg name, which a viewer or
+    # print shop trusting the extension may refuse. The CLI writes only .png and .svg,
+    # so another format's extension is refused before detection runs, and nothing is
+    # written. The message is about the name, and a flag's own extension is the fix.
+    def no_detect(**kwargs):
+        raise AssertionError("detection ran before the arguments were checked")
+
+    monkeypatch.setattr(cli, "detect", no_detect)
+    target = tmp_path / name
+    assert cli.main(["qr", *flags, "--out", str(target)]) == 2
+    err = capsys.readouterr().err
+    assert f"tinca-tag: {message.format(t=target)}" in err
+    assert not target.exists()
+
+
+@pytest.mark.parametrize(
     ("flags", "start"), [(["--svg"], b"<svg"), ([], b"\x89PNG"), (["--png"], b"\x89PNG")]
 )
-def test_qr_neutral_suffix_still_writes(monkeypatch, capsys, tmp_path, flags, start):
-    # Only a .png/.svg name can clash; any other name takes the flag's format (PNG
-    # with no flag), as before.
+@pytest.mark.parametrize(
+    "name",
+    ["robot", "qr-10.0.0.5", "arm_v1.2", "robot.final", "qr-aurilabs.ai", "arm.ps", "lab.md"],
+)
+def test_qr_out_name_without_a_format_extension_takes_the_flag(
+    monkeypatch, capsys, tmp_path, flags, start, name
+):
+    # A name whose dot does not end in a file format (none, an IP, a version) claims
+    # no format: it takes the flag's (PNG with none).
     _patch_detect(monkeypatch, _ok_detection())
-    target = tmp_path / "robot.txt"
+    target = tmp_path / name
     assert cli.main(["qr", *flags, "--out", str(target)]) == 0
     assert target.read_bytes().startswith(start)
 

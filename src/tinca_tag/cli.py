@@ -92,8 +92,9 @@ def build_parser() -> argparse.ArgumentParser:
 def _resolve_output(kind: str | None, out: str | None) -> tuple[str | None, Path | None]:
     """Decide (kind, path): None kind means ASCII to stdout.
 
-    Raises render's ``FormatClash`` when a --png/--svg flag contradicts the --out name,
-    so the CLI can refuse it before detection runs.
+    Raises render's ``FormatClash`` when the --out name has an extension other than
+    the format to write (a flag that contradicts it, or one the CLI cannot write such
+    as .jpg or .txt), so the CLI can refuse it before detection runs.
     """
     if out:
         suffix = Path(out).suffix.lstrip(".").lower()
@@ -148,12 +149,21 @@ def cmd_qr(args: argparse.Namespace) -> int:
     try:
         kind, path = _resolve_output(args.kind, args.out)
     except FormatClash:
-        other = "svg" if args.kind == "png" else "png"
-        print(
-            f"tinca-tag: --{args.kind} does not match --out {args.out}. "
-            f"Name the file .{args.kind}, or use --{other}.",
-            file=sys.stderr,
-        )
+        suffix = Path(args.out).suffix.lower()
+        if not args.kind:
+            print(
+                f"tinca-tag: --out {args.out} asks for a {suffix} file, and tinca-tag "
+                "writes .png or .svg. Rename it .png or .svg.",
+                file=sys.stderr,
+            )
+        else:
+            other = "svg" if args.kind == "png" else "png"
+            fix = f", or use --{other}" if suffix == f".{other}" else ""
+            print(
+                f"tinca-tag: --{args.kind} does not match --out {args.out}. "
+                f"Name the file .{args.kind}{fix}.",
+                file=sys.stderr,
+            )
         return 2
 
     det = detect(
