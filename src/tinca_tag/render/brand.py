@@ -1,7 +1,8 @@
 """The branded SVG: the connect QR on a Tinca card, with the install line.
 
 Rounded dots, circle eyes in a darker gold, the Tinca mark in the centre, and a dark
-card under the code with the robot name, the scan line and where to get Tinca. Written
+card under the code with the robot name, the bridge it points at, the scan line and
+where to get Tinca. Written
 with the stdlib from segno's module matrix: no new dependency, no network call.
 
 Colours are the Tinca app's own: the mark is drawn with the app's geometry and the
@@ -19,6 +20,7 @@ the real file, with a must-fail control.
 from __future__ import annotations
 
 import unicodedata
+from urllib.parse import parse_qs, urlsplit
 from xml.sax.saxutils import escape
 
 from .qr import make_qr
@@ -39,6 +41,30 @@ _TITLE, _SUBTLE = "#F2F2F3", "#8A8A95"
 # the knockouts take the ground (white here).
 _ARM_GREY, _ARM_GOLD, _RING = "#DEDDE0", "#C8941F", "#B8860B"
 _FONT = "Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif"
+# How the card names each protocol the deep-link contract carries.
+_BRIDGE_NAMES = {"rosbridge": "rosbridge", "foxglove-ws": "Foxglove"}
+
+
+def bridge_line(url: str) -> str | None:
+    """The card's bridge line for ``url``, e.g. "rosbridge · 192.168.1.50:9090".
+
+    Read back from the link itself, so the line always says what the code holds, for
+    every caller; the address is also what to type into Tinca by hand if the scan
+    fails, with "· secure" when the link asks for TLS. A link with no known protocol,
+    no host or no numeric port gets no line.
+    """
+    query = parse_qs(urlsplit(url).query)
+
+    def param(key: str) -> str:
+        return _xml_safe((query.get(key) or [""])[0])
+
+    bridge = _BRIDGE_NAMES.get(param("protocol"))
+    host, port = param("host"), param("port")
+    if bridge is None or not host or not port.isdigit():
+        return None
+    # Typed in by hand, a TLS bridge needs Secure switched on, so the card says so.
+    secure = " · secure" if param("secure") == "1" else ""
+    return f"{bridge} · {host}:{port}{secure}"
 
 
 def _xml_safe(text: str) -> str:
@@ -129,8 +155,9 @@ def _mark(cx: float, cy: float, box: float) -> list[str]:
 def branded_svg(url: str, *, name: str | None = None, hint: bool = True, _clear=_CLEAR) -> str:
     """Return the branded SVG document for ``url``.
 
-    ``name`` (the ``--name`` label) titles the card; ``hint=False`` (``--no-hint``)
-    drops the install line. ``_clear`` exists for the must-fail test control only.
+    ``name`` (the ``--name`` label) titles the card; under it, the bridge line names
+    the protocol and port the link holds; ``hint=False`` (``--no-hint``) drops the
+    install line. ``_clear`` exists for the must-fail test control only.
     """
     matrix = [list(row) for row in make_qr(url).matrix]
     n = len(matrix)
@@ -188,6 +215,9 @@ def branded_svg(url: str, *, name: str | None = None, hint: bool = True, _clear=
     name = _xml_safe(name or "")
     if name:
         lines.append((name, 0.075, 600, _TITLE))
+    bridge = bridge_line(url)
+    if bridge:
+        lines.append((bridge, 0.045, 500, _TITLE))
     lines.append((SCAN_LINE, 0.04, 400, _SUBTLE))
     if hint:
         lines.append((CARD_HINT, 0.038, 600, _GOLD))
@@ -198,7 +228,8 @@ def branded_svg(url: str, *, name: str | None = None, hint: bool = True, _clear=
     for content, share, weight, fill in lines:
         # A long name shrinks until it spans at most 90% of the card. The estimate has no
         # font metrics, so a shrunk line also tells the renderer its exact width.
-        # The two fixed lines keep their designed sizes (sized for the card as shown).
+        # The other lines are smaller and capped by their length below; a long host on
+        # the bridge line, capitals included, stayed inside the card in a render (12-20).
         span = width * 0.9
         ems = _ems(content, weight >= 600)
         fit = content == name and side * share * ems > span

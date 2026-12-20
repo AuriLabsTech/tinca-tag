@@ -49,7 +49,7 @@ tinca-tag qr        # detect the bridge and print a QR to connect
 tinca-tag doctor    # check the setup and report what, if anything, is wrong
 ```
 
-Both commands detect everything by default. To override what they find, use `--host`, `--port`, `--protocol`, `--secure` / `--no-secure`, or `--mdns` (emit `<hostname>.local` as the host). `qr` can also write a file with `--png` or `--svg` (and `--out <path>`), and label the robot with `--name`. The SVG is a Tinca card, ready to print: the code with the Tinca logo, the robot's name, and where to get the app. The PNG is the plain code. `--no-hint` leaves out the line saying where to get Tinca, in the terminal and on the card.
+Both commands detect everything by default. To override what they find, use `--host`, `--port`, `--protocol`, `--secure` / `--no-secure`, or `--mdns` (emit `<hostname>.local` as the host). `qr` can also write a file with `--png` or `--svg` (and `--out <path>`), and label the robot with `--name`. The SVG is a Tinca card, ready to print: the code with the Tinca logo, the robot's name, the bridge and address it points at (to type in by hand if a scan fails), and where to get the app. The PNG is the plain code. `--no-hint` leaves out the line saying where to get Tinca, in the terminal and on the card.
 
 `doctor` only reads and advises. When something is wrong, it prints the commands to fix it; it never runs them for you. Run `tinca-tag <command> --help` for the full list.
 

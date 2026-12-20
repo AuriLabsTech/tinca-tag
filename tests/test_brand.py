@@ -109,7 +109,11 @@ def test_save_writes_the_branded_card_for_svg(tmp_path):
     from tinca_tag.render import save
 
     path = save(URL, tmp_path / "robot.svg", name="Arm", hint=False)
-    assert _texts(path.read_text()) == ["Arm", "Scan with your phone camera to open in Tinca"]
+    assert _texts(path.read_text()) == [
+        "Arm",
+        "rosbridge · 192.168.1.50:9090",
+        "Scan with your phone camera to open in Tinca",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -163,11 +167,67 @@ def test_long_capitals_title_stays_inside_the_card():
 
 
 def test_name_of_only_control_characters_adds_no_title_line():
-    assert len(_texts(branded_svg(URL, name="\x00\x01"))) == 2
+    assert len(_texts(branded_svg(URL, name="\x00\x01"))) == 3
 
 
 def test_no_name_no_title_line():
-    assert len(_texts(branded_svg(URL))) == 2
+    assert len(_texts(branded_svg(URL))) == 3
+
+
+def test_bridge_line_sits_under_the_name():
+    # A lab rig shows two cards side by side: the line tells them apart.
+    assert _texts(branded_svg(URL, name="Arm"))[:2] == ["Arm", "rosbridge · 192.168.1.50:9090"]
+
+
+def test_bridge_line_leads_the_card_with_no_name():
+    assert _texts(branded_svg(URL))[0] == "rosbridge · 192.168.1.50:9090"
+
+
+def test_bridge_line_names_foxglove():
+    assert _texts(branded_svg(NAMED))[0] == "Foxglove · 10.0.0.2:8765 · secure"
+
+
+def test_bridge_line_says_secure_only_for_a_secure_link():
+    # Typed in by hand, a TLS bridge needs Secure switched on; a plain one does not.
+    assert "secure" not in _texts(branded_svg(URL))[0]
+
+
+def test_bridge_line_carries_an_mdns_host():
+    url = connect_url(Endpoint(host="arm.local", port=9090, protocol="rosbridge", secure=False))
+    assert _texts(branded_svg(url))[0] == "rosbridge · arm.local:9090"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "tinca://connect?host=10.0.0.2&port=9090&secure=0",
+        "tinca://connect?host=10.0.0.2&port=9090&secure=0&protocol=mqtt",
+        "tinca://connect?host=10.0.0.2&secure=0&protocol=rosbridge",
+        "tinca://connect?host=10.0.0.2&port=90x&secure=0&protocol=rosbridge",
+        "tinca://connect?port=9090&secure=0&protocol=rosbridge",
+    ],
+)
+def test_no_bridge_line_when_the_link_does_not_say(url):
+    # The line repeats what the code holds; a link without a known protocol, a host
+    # and a numeric port gets no line rather than a guess: only the two fixed lines.
+    assert len(_texts(branded_svg(url))) == 2
+
+
+def test_control_characters_in_the_host_keep_the_svg_well_formed():
+    # branded_svg takes any URL; a percent-encoded control character must not reach XML.
+    svg = branded_svg("tinca://connect?host=arm%00x&port=9090&secure=0&protocol=rosbridge")
+    assert _texts(svg)[0] == "rosbridge · armx:9090"
+
+
+def test_long_host_is_printed_whole():
+    # The address is what a person types if the scan fails, so it is never cut short.
+    host = "warehouse-picking-arm-number-seventeen-north-bay.local"
+    url = connect_url(Endpoint(host=host, port=9090, protocol="rosbridge", secure=False))
+    assert _texts(branded_svg(url))[0] == f"rosbridge · {host}:9090"
+
+
+def test_bridge_line_card_still_decodes():
+    assert _decode(branded_svg(NAMED, name="SO-101 arm")) == [NAMED]
 
 
 def test_uses_the_app_light_logo_and_gold_eyes():
