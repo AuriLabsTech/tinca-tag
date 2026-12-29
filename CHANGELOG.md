@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
+A card you can print and stick on the robot: `tinca-tag qr --svg` now draws the QR with the Tinca logo, the robot's name and address, and where to get the app.
+
+![The card that qr --svg writes: a QR code with the Tinca logo in the centre, and under it the robot name, the bridge address and where to get Tinca](https://raw.githubusercontent.com/AuriLabsTech/tinca-tag/v0.2.0/docs/images/card-0.2.0.png)
+
 ### Added
 
 - `qr` prints a terminal line saying where to get Tinca (`https://aurilabs.tech/tinca`), because a phone without the app cannot open the link. The line goes to stderr, so the QR on stdout stays clean for piping, and nothing is fetched.

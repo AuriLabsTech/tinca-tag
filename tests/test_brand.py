@@ -231,8 +231,9 @@ def test_bridge_line_card_still_decodes():
 
 
 def test_uses_the_app_light_logo_and_gold_eyes():
-    # The mark in the colours the Tinca app uses on a light background; #E0A800 is
-    # the install line on the dark card.
+    # The mark in Tinca's brand colours for a light background (the grey nearly
+    # vanished on paper as #DEDDE0); #E0A800 is the install line on the dark card.
     svg = branded_svg(URL).upper()
-    for colour in ("#DEDDE0", "#C8941F", "#B8860B", "#E0A800"):
+    assert "#DEDDE0" not in svg
+    for colour in ("#B4B3BA", "#C8941F", "#B8860B", "#E0A800"):
         assert colour in svg

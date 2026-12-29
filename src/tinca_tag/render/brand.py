@@ -5,8 +5,8 @@ card under the code with the robot name, the bridge it points at, the scan line 
 where to get Tinca. Written
 with the stdlib from segno's module matrix: no new dependency, no network call.
 
-Colours are the Tinca app's own: the mark is drawn with the app's geometry and the
-colours the app uses for it on a light background; the eye rings use the mark's deeper
+Colours are Tinca's own: the mark is drawn with the app's geometry and the brand's
+colours for it on a light background; the eye rings use the mark's deeper
 gold ``#B8860B``; the install line on the dark card uses the app's gold ``#E0A800``; the
 card uses the app's background ``#0A0A0B``. The dots stay near-black: gold on white is
 2.1:1 contrast, too weak for a camera on a print, and the bright gold also failed as
@@ -37,9 +37,10 @@ _INK, _PAPER = "#0A0A0B", "#FFFFFF"
 _GOLD = "#E0A800"
 _CARD, _CARD_EDGE = "#0A0A0B", "#2A2A2F"
 _TITLE, _SUBTLE = "#F2F2F3", "#8A8A95"
-# The app's mark on a light background: grey arm, gold arm and stem, deeper gold rings;
-# the knockouts take the ground (white here).
-_ARM_GREY, _ARM_GOLD, _RING = "#DEDDE0", "#C8941F", "#B8860B"
+# The Tinca mark on a light background: grey arm, gold arm and stem, deeper gold rings;
+# the knockouts take the ground (white here). The grey was picked on paper: a lighter
+# #DEDDE0 nearly vanished, a darker #8A8A95 competed with the gold.
+_ARM_GREY, _ARM_GOLD, _RING = "#B4B3BA", "#C8941F", "#B8860B"
 _FONT = "Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif"
 # How the card names each protocol the deep-link contract carries.
 _BRIDGE_NAMES = {"rosbridge": "rosbridge", "foxglove-ws": "Foxglove"}
