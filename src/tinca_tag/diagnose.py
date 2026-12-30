@@ -83,10 +83,29 @@ def _bind_fix(protocol: str, port: int) -> tuple[str, ...]:
     )
 
 
+def _allow_cmd(port: int) -> str:
+    return f"  sudo ufw allow {port}"
+
+
+def _ufw_check(port: int) -> Check:
+    """A warn, not a fail: whether the port is already allowed needs root to read."""
+    return Check(
+        "firewall",
+        "warn",
+        "the ufw firewall is on and may block the phone",
+        (
+            f"See if {port} is allowed (reading the rules needs sudo, so doctor can't):",
+            "  sudo ufw status",
+            "If it is not listed, open it:",
+            _allow_cmd(port),
+        ),
+    )
+
+
 def _firewall_fix(port: int) -> tuple[str, ...]:
     return (
         "Open the port if a host firewall is active:",
-        f"  sudo ufw allow {port}",
+        _allow_cmd(port),
         f"Verify from the host:  curl http://localhost:{port}/",
         "Then use the host's LAN IP (hostname -I) in Tinca, not localhost.",
     )
@@ -158,11 +177,15 @@ def _found_checks(detection, bind_status_fn) -> list[Check]:
 
     checks.append(Check("vantage", "ok", "on host"))
     if detection.reachable is True:
-        checks.append(Check("reachable", "ok", f"{endpoint.host}:{endpoint.port} answered"))
+        detail = f"{endpoint.host}:{endpoint.port} answered from this machine"
+        checks.append(Check("reachable", "ok", detail))
     elif detection.reachable is None:
         checks.append(Check("reachable", "warn", "reachability not checked"))
     else:
         checks.append(_reachability_check(endpoint, bind_status_fn))
+    already_advised = _allow_cmd(endpoint.port) in checks[-1].remediation
+    if detection.ufw_enabled and not already_advised:
+        checks.append(_ufw_check(endpoint.port))
     return checks
 
 

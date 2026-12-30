@@ -5,8 +5,9 @@ config, in source precedence: explicit flags override; otherwise a WS-handshake 
 the default ports (9090/8765) and then this host's other listening ports settles port,
 protocol, and secure. Every candidate is probed; if more than one bridge answers, no
 endpoint is chosen and the caller lists them (:func:`bridge_choices`). The emitted
-``host`` is always the LAN-reachable address (never a container IP or localhost),
-validated by probing it the way the phone would.
+``host`` is always the LAN address (never a container IP or localhost), probed from this
+machine. That catches a bridge bound to loopback, but never meets this machine's own
+firewall, so an active ufw is reported beside it (see ``firewall.py``).
 
 The pip CLI lives on these rungs (process/socket enumeration, default-port probe, flags);
 the ros2 ament variant adds the authoritative ROS-param rung on top. I/O is injected so
@@ -18,7 +19,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from ..endpoint import Endpoint, Protocol
-from . import container, lan, sockets
+from . import container, firewall, lan, sockets
 from . import ws as ws_probe
 
 DEFAULT_PORTS = (9090, 8765)  # rosbridge, foxglove
@@ -38,12 +39,15 @@ class Detection:
     endpoint: Endpoint | None
     source: str  # how the fields were resolved, for the confirmation echo
     lan_ip: str | None
-    reachable: bool | None  # probed <host>:<port> as the phone would; None = not checked
+    reachable: bool | None  # <host>:<port> answered this machine; None = not checked
     in_container: bool
     notes: list[str] = field(default_factory=list)
     # Every bridge the probe found on the target. More than one means no endpoint was
     # chosen: the user picks with --port (see bridge_choices).
     bridges: list[FoundBridge] = field(default_factory=list)
+    # ufw is on, on the machine the QR points at, so the phone may be blocked even when
+    # ``reachable`` is True.
+    ufw_enabled: bool = False
 
     @property
     def ok(self) -> bool:
@@ -118,6 +122,8 @@ def detect(
     ports_fn=sockets.listening_ports,
     in_container_fn=container.in_container,
     scan_available_fn=sockets.enumeration_available,
+    ufw_enabled_fn=firewall.ufw_enabled,
+    own_address_fn=lan.is_own_address,
 ) -> Detection:
     """Resolve a LAN-reachable :class:`Endpoint`, from the running config, defaults last."""
     notes: list[str] = []
@@ -223,7 +229,7 @@ def detect(
         host=emit_host, port=known_port, protocol=known_proto, secure=bool(known_secure)
     )
 
-    # 4. Reachability: probe the emitted host the way the phone will.
+    # 4. Reachability: does the emitted host answer from here?
     reachable: bool | None = None
     if inside:
         notes.append(
@@ -241,6 +247,17 @@ def detect(
                 "`tinca-tag doctor` explains why."
             )
 
+    # This machine's firewall matters only when the QR points at this machine.
+    # Checked last: own_address_fn may look a name up.
+    ufw_on = (
+        not inside and ufw_enabled_fn() and (not host or host == lan_ip or own_address_fn(host))
+    )
+    if ufw_on and reachable is not False:  # the warning above already names the firewall
+        notes.append(
+            "Note: the ufw firewall is on and may block the phone. If Tinca can't "
+            "connect, run `tinca-tag doctor`."
+        )
+
     return Detection(
         endpoint=endpoint,
         source=source,
@@ -249,6 +266,7 @@ def detect(
         in_container=inside,
         notes=notes,
         bridges=found,
+        ufw_enabled=ufw_on,
     )
 
 

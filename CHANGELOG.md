@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-30
+
+`tinca-tag doctor` no longer says that all is well when the robot's firewall may be blocking the phone.
+
+### Fixed
+
+- `doctor` said "Ready. The phone can reach this bridge." even when the robot's `ufw` firewall blocked the phone. It tests the bridge from the robot itself, and `ufw` never blocks the robot from itself. It now says "Ready on the robot's side", and when `ufw` is on it adds a `firewall` warning with the commands to check the port and open it. The exit code stays 0, because the port may already be allowed.
+- `qr` prints `reachable yes, from this machine` instead of `reachable yes`, and a note when `ufw` is on.
+- The README said that a scanner inside Tinca was still planned, and that a QR keeps working when the robot's address changes. Tinca has the scanner, and a changed address needs a new QR.
+
 ## [0.2.0] - 2026-12-29
 
 A card you can print and stick on the robot: `tinca-tag qr --svg` now draws the QR with the Tinca logo, the robot's name and address, and where to get the app.

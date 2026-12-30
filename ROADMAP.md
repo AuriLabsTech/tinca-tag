@@ -15,7 +15,7 @@
 
 ## Related (app-side, not part of this tool)
 
-Today you scan the QR with your phone's normal camera or QR reader, which opens Tinca through the deep link with the connection pre-filled. A QR scanner built into the Tinca app is planned separately. It is an app feature, not part of `tinca-tag`, and the QR this tool prints is the same one it will scan, so nothing here needs to change when it ships.
+You can scan the QR with your phone's normal camera or QR reader, which opens Tinca through the deep link with the connection pre-filled, or with the scanner built into the Tinca app. That scanner is an app feature, not part of `tinca-tag`, and reads the same QR.
 
 ## Non-goals
 

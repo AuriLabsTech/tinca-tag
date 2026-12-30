@@ -130,7 +130,7 @@ def _echo(det: Detection, url: str) -> None:
         f"  port      {ep.port}",
         f"  protocol  {ep.protocol}",
         f"  secure    {_yes_no(ep.secure)}",
-        f"  reachable {_yes_no(det.reachable)}",
+        f"  reachable {_yes_no(det.reachable)}{', from this machine' if det.reachable else ''}",
         f"  source    {det.source}",
         f"  link      {url}",
     ]
@@ -210,7 +210,8 @@ def _doctor_summary(diag: Diagnosis) -> str:
         return "Not ready. Fix the failing check above, then re-run tinca-tag doctor."
     det = diag.detection
     if det.ok and det.reachable is True:
-        return "Ready. The phone can reach this bridge. Run tinca-tag qr to emit the connect QR."
+        but = ", but check the firewall above" if det.ufw_enabled else ""
+        return f"Ready on the robot's side{but}. Run tinca-tag qr to emit the connect QR."
     return "Reachability not verified from here. Re-run tinca-tag doctor on the host to confirm."
 
 

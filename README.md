@@ -2,9 +2,9 @@
 
 Scan-to-connect QR codes for ROS 2 robots.
 
-`tinca-tag` runs on your robot, detects the ROS 2 bridge you already have running (rosbridge or foxglove_bridge), and prints a QR code. Scan it with your phone's camera and Tinca opens with the host, port, and protocol already filled in, so you just tap Connect. No reading off an IP, switching apps, and typing `host:port` by hand. Because the QR is built from the robot's live network address, it keeps working across reboots and DHCP changes.
+`tinca-tag` runs on your robot, detects the ROS 2 bridge you already have running (rosbridge or foxglove_bridge), and prints a QR code. Scan it with your phone's camera and Tinca opens with the host, port, and protocol already filled in, so you just tap Connect. No reading off an IP, switching apps, and typing `host:port` by hand. The QR is built from the robot's live network address, so if that address changes, run it again. For a printed card, give the robot a fixed address first.
 
-> Status: 0.1.0, early. `qr` and `doctor` both work; options and output may still change before 1.0. See [ROADMAP.md](ROADMAP.md).
+> Status: early. `qr` and `doctor` both work; options and output may still change before 1.0. See [ROADMAP.md](ROADMAP.md).
 
 ## Why
 
@@ -51,7 +51,7 @@ tinca-tag doctor    # check the setup and report what, if anything, is wrong
 
 Both commands detect everything by default. To override what they find, use `--host`, `--port`, `--protocol`, `--secure` / `--no-secure`, or `--mdns` (emit `<hostname>.local` as the host). `qr` can also write a file with `--png` or `--svg` (and `--out <path>`), and label the robot with `--name`. The SVG is a Tinca card, ready to print: the code with the Tinca logo, the robot's name, the bridge and address it points at (to type in by hand if a scan fails), and where to get the app. The PNG is the plain code. `--no-hint` leaves out the line saying where to get Tinca, in the terminal and on the card.
 
-`doctor` only reads and advises. When something is wrong, it prints the commands to fix it; it never runs them for you. Run `tinca-tag <command> --help` for the full list.
+`doctor` only reads and advises. When something is wrong, it prints the commands to fix it; it never runs them for you. It checks the robot's side only: it can see that the `ufw` firewall is on, not whether it blocks your phone, so it prints the commands to check. Run `tinca-tag <command> --help` for the full list.
 
 ## What the QR contains
 
@@ -61,7 +61,7 @@ The QR encodes a Tinca deep link:
 tinca://connect?host=<host>&port=<port>&secure=<0|1>&protocol=<rosbridge|foxglove-ws>
 ```
 
-You scan the QR with your phone's camera or any QR reader. Because it is a deep link, your phone offers to open it in Tinca, which fills in the connection for you; you then tap Connect. (A scanner built into the Tinca app is planned for later, and the same QR will work there too.) The link only opens Tinca if the app is installed, so `qr` prints a line in the terminal saying where to get it: https://aurilabs.tech/tinca. The SVG card prints the same line under the code; the PNG does not, so on a sticker made from the PNG add it yourself. Nothing in the link is secret; on a trusted LAN it simply tells the app where the bridge is. Treat the address as you would any other service address on your network.
+You scan the QR with your phone's camera or any QR reader. Because it is a deep link, your phone offers to open it in Tinca, which fills in the connection for you; you then tap Connect. (Tinca's own scanner, in Connections, reads the same QR.) The link only opens Tinca if the app is installed, so `qr` prints a line in the terminal saying where to get it: https://aurilabs.tech/tinca. The SVG card prints the same line under the code; the PNG does not, so on a sticker made from the PNG add it yourself. Nothing in the link is secret; on a trusted LAN it simply tells the app where the bridge is. Treat the address as you would any other service address on your network.
 
 ## License
 

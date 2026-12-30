@@ -278,7 +278,7 @@ def test_doctor_healthy_reports_ok_and_exits_0(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "tinca-tag doctor" in out
     assert "[ok]" in out
-    assert "Ready." in out
+    assert "\nReady on the robot's side." in out
 
 
 def test_doctor_unreachable_reports_fail_and_exits_1(monkeypatch, capsys):
