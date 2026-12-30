@@ -18,7 +18,7 @@ from typing import Literal
 
 from . import rosenv
 from .detect import _MAX_NONDEFAULT_PORTS as SCAN_CAP
-from .detect import DEFAULT_PORTS, Detection, bridge_choices, sockets
+from .detect import DEFAULT_PORTS, Detection, bridge_choices, firewall, sockets
 
 Status = Literal["ok", "warn", "fail", "skip"]
 
@@ -87,19 +87,75 @@ def _allow_cmd(port: int) -> str:
     return f"  sudo ufw allow {port}"
 
 
-def _ufw_check(port: int) -> Check:
-    """A warn, not a fail: whether the port is already allowed needs root to read."""
+_MAX_RULES = 5  # printed before "everything else"; fail2ban can add one per address
+
+
+def _ufw_check(port: int, verdict: firewall.PortVerdict, sudo_rerun: str) -> Check:
+    """What ufw does with the port. A fail only when it blocks every phone."""
+    if verdict.state == "allowed":
+        return Check("firewall", "ok", f"ufw allows port {port}")
+    if verdict.state == "blocked":
+        detail = f"ufw blocks port {port}, so the phone can't connect"
+        return Check("firewall", "fail", detail, ("Open it:", *_ufw_fix(port, verdict)))
+    if verdict.state == "partial":
+        if verdict.rules[-1].startswith("allow"):
+            # Only some addresses are denied, perhaps on purpose: no command to undo that.
+            fix = ["If the phone is on a denied one, find that rule:", "  sudo ufw status numbered"]
+        else:
+            fix = ["To allow the port for everyone else too:", *_ufw_fix(port, verdict)]
+        return Check(
+            "firewall",
+            "warn",
+            f"ufw allows port {port} for some connections only",
+            (
+                "Check that the phone is on the allowed side; the first match counts:",
+                *_shorten(verdict.rules),
+                *fix,
+            ),
+        )
+    if verdict.state == "unknown":
+        return Check(
+            "firewall",
+            "warn",
+            f"the ufw firewall is on, and doctor can't tell if it allows port {port}",
+            (f"{verdict.reason}.", "If the phone can't connect, look at the rules:", _STATUS_CMD),
+        )
     return Check(
         "firewall",
         "warn",
         "the ufw firewall is on and may block the phone",
-        (
-            f"See if {port} is allowed (reading the rules needs sudo, so doctor can't):",
-            "  sudo ufw status",
-            "If it is not listed, open it:",
-            _allow_cmd(port),
-        ),
+        (f"To see if port {port} is allowed, run doctor with sudo:", f"  {sudo_rerun}"),
     )
+
+
+_STATUS_CMD = "  sudo ufw status"
+
+
+def _shorten(rules: tuple[str, ...]) -> list[str]:
+    """The rules in order, at most ``_MAX_RULES`` before the last ("everything else").
+
+    The ones that differ from the last go first when some must be left out: among many
+    bans, the one rule that lets someone in is the one to see.
+    """
+    *narrow, rest = rules
+    usual = rest.partition(" ")[0]
+    order = sorted(range(len(narrow)), key=lambda i: narrow[i].partition(" ")[0] == usual)
+    shown = [f"  {narrow[i]}" for i in sorted(order[:_MAX_RULES])]
+    if len(narrow) > _MAX_RULES:
+        shown.append(f"  ... {len(narrow) - _MAX_RULES} more (sudo ufw status)")
+    return [*shown, f"  {rest}"]
+
+
+def _ufw_fix(port: int, verdict: firewall.PortVerdict) -> list[str]:
+    """The commands that let the phone in."""
+    if not verdict.by_rule:
+        return [_allow_cmd(port)]
+    # ufw reads its rules in order and adds a new one at the end, so `allow` does nothing
+    # while an earlier rule denies the port: this one goes first. The rule that denies
+    # stays, since it may protect other ports. `prepend` is skipped while a rule for the
+    # same port exists, so that one is removed before.
+    fix = [f"  sudo ufw delete {verdict.existing} {port}"] if verdict.existing else []
+    return [*fix, f"  sudo ufw prepend allow {port}"]
 
 
 def _firewall_fix(port: int) -> tuple[str, ...]:
@@ -149,7 +205,7 @@ def _reachability_check(endpoint, bind_status_fn) -> Check:
     )
 
 
-def _found_checks(detection, bind_status_fn) -> list[Check]:
+def _found_checks(detection, bind_status_fn, firewall_fn, sudo_rerun) -> list[Check]:
     endpoint = detection.endpoint
     checks = [Check("bridge", "ok", f"{endpoint.protocol} at {endpoint.host}:{endpoint.port}")]
 
@@ -185,7 +241,8 @@ def _found_checks(detection, bind_status_fn) -> list[Check]:
         checks.append(_reachability_check(endpoint, bind_status_fn))
     already_advised = _allow_cmd(endpoint.port) in checks[-1].remediation
     if detection.ufw_enabled and not already_advised:
-        checks.append(_ufw_check(endpoint.port))
+        verdict = firewall_fn(endpoint.port, endpoint.host)
+        checks.append(_ufw_check(endpoint.port, verdict, sudo_rerun))
     return checks
 
 
@@ -269,18 +326,21 @@ def diagnose(
     listening_count_fn=None,
     ros_distro_fn=rosenv.ros_distro,
     bridge_installed_fn=rosenv.installed_bridges,
+    firewall_fn=firewall.port_verdict,
     rerun: str = "tinca-tag doctor",
+    sudo_rerun: str = "sudo tinca-tag doctor",
 ) -> Diagnosis:
     """Diagnose a bridge setup from a :class:`Detection`.
 
     ``rerun`` is the command as the user typed it; a "pick one" list suggests it back
-    with ``--port`` added.
+    with ``--port`` added. ``sudo_rerun`` is the same run as root, suggested when the
+    firewall's rules could not be read.
     """
     if listening_count_fn is None:
         listening_count_fn = _default_listening_count
 
     if detection.ok:
-        checks = _found_checks(detection, bind_status_fn)
+        checks = _found_checks(detection, bind_status_fn, firewall_fn, sudo_rerun)
         if port is None and host is None and not enumeration_available_fn():
             # The found bridge works, but a failed scan may hide a second one.
             checks.append(

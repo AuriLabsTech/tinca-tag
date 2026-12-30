@@ -9,7 +9,10 @@ health check. Offline: the only sockets touched are the robot's own bridge on th
 from __future__ import annotations
 
 import argparse
+import os
 import shlex
+import shutil
+import site
 import sys
 from pathlib import Path
 
@@ -210,7 +213,8 @@ def _doctor_summary(diag: Diagnosis) -> str:
         return "Not ready. Fix the failing check above, then re-run tinca-tag doctor."
     det = diag.detection
     if det.ok and det.reachable is True:
-        but = ", but check the firewall above" if det.ufw_enabled else ""
+        open_question = any(c.name == "firewall" and c.status == "warn" for c in diag.checks)
+        but = ", but check the firewall above" if open_question else ""
         return f"Ready on the robot's side{but}. Run tinca-tag qr to emit the connect QR."
     return "Reachability not verified from here. Re-run tinca-tag doctor on the host to confirm."
 
@@ -242,9 +246,26 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         mdns=args.mdns,
         timeout=args.timeout,
     )
-    diag = diagnose(det, host=args.host, port=args.port, rerun=args.rerun)
+    diag = diagnose(
+        det, host=args.host, port=args.port, rerun=args.rerun, sudo_rerun=args.sudo_rerun
+    )
     print(_doctor_report(diag))
     return diag.exit_code
+
+
+def _sudo_command(argv: list[str]) -> str:
+    """This run again, as root. With the full path: pipx installs into the user's own
+    folder, which sudo does not search."""
+    if sys.argv[0].endswith(".py"):  # python -m tinca_tag.cli
+        program = [sys.executable, "-m", "tinca_tag.cli"]
+    else:
+        program = [os.path.abspath(shutil.which(sys.argv[0]) or sys.argv[0])]
+    # After a plain `pip install` the package is in the user's ~/.local, where root's
+    # Python does not look.
+    package_home = str(Path(__file__).resolve().parent.parent)
+    if package_home == os.path.realpath(site.getusersitepackages()):
+        program = ["env", f"PYTHONPATH={package_home}", *program]
+    return shlex.join(["sudo", *program, *argv])
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -254,6 +275,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     # The command as typed, so a "pick one" list can suggest it back with --port added.
     args.rerun = "tinca-tag " + shlex.join(argv)
+    args.sudo_rerun = _sudo_command(argv)
     if not getattr(args, "command", None):
         parser.print_help()
         return 0

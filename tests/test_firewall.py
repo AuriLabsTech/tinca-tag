@@ -144,6 +144,8 @@ def _diagnose(detection, *, bind="exposed"):
         listening_count_fn=lambda: 1,
         ros_distro_fn=lambda: "humble",
         bridge_installed_fn=lambda distro: ["foxglove_bridge"],
+        firewall_fn=lambda port, host: firewall.PortVerdict("needs-root"),
+        sudo_rerun="sudo /home/bob/.local/bin/tinca-tag doctor",
     )
 
 
@@ -155,9 +157,7 @@ def test_doctor_warns_about_an_active_firewall_without_failing():
     diag = _diagnose(_detection())
     (check,) = _firewall_checks(diag)
     assert check.status == "warn"
-    text = "\n".join(check.remediation)
-    assert "sudo ufw status" in text
-    assert "sudo ufw allow 8765" in text
+    assert "sudo /home/bob/.local/bin/tinca-tag doctor" in "\n".join(check.remediation)
     assert diag.exit_code == 0  # the port may well be allowed already: not a failure
 
 

@@ -26,6 +26,7 @@ Include:
 
 - The core `qr` path makes no outbound network calls. It reads the local bridge configuration and renders a QR.
 - It never modifies the system. When setup is missing, it prints suggested commands for you to run; it does not run installs, firewall changes, or any other system modification.
+- No command needs root. `doctor` can be run with `sudo` to read the `ufw` firewall's rules, which only root can read. That run also only reads: `ufw`'s files, and which process holds the bridge's port.
 - The QR encodes the bridge's LAN address. On a trusted network this is information any device on that network can already discover. Do not post a robot's QR publicly if its bridge is reachable from an untrusted network.
 
 ## In Scope

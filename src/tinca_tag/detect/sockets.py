@@ -11,9 +11,10 @@ nettop fails, where detection falls back to the default-port probe and says so.
 from __future__ import annotations
 
 import ipaddress
+import os
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 _LISTEN_STATE = "0A"  # TCP_LISTEN in /proc/net/tcp
@@ -30,6 +31,7 @@ class ListeningSocket:
     port: int
     loopback_only: bool  # bound to 127.0.0.1 / ::1 -- a phone cannot reach it
     ipv6: bool
+    inode: str = field(default="", compare=False)  # Linux only: ties it to a process
 
 
 def _ipv4_is_loopback(hex_ip: str) -> bool:
@@ -58,7 +60,8 @@ def parse_proc_net_tcp(text: str, *, ipv6: bool = False) -> list[ListeningSocket
         except ValueError:
             continue
         loopback = _ipv6_is_loopback(hex_ip) if ipv6 else _ipv4_is_loopback(hex_ip)
-        out.append(ListeningSocket(port=port, loopback_only=loopback, ipv6=ipv6))
+        inode = cols[9] if len(cols) > 9 else ""
+        out.append(ListeningSocket(port=port, loopback_only=loopback, ipv6=ipv6, inode=inode))
     return out
 
 
@@ -167,6 +170,41 @@ def enumeration_available() -> bool:
     if _has_proc():
         return True
     return _PLATFORM == "darwin" and _run_nettop() is not None
+
+
+# The process that holds a port published for a container (``docker run -p``). dockerd
+# does it itself when its proxy is switched off. Seen with Docker 29, Podman 3.4 and 4.9.
+_ENGINES = {"docker-proxy": "Docker", "dockerd": "Docker", "conmon": "Podman"}
+
+
+def container_engine(port: int, *, proc: Path = Path("/proc")) -> str:
+    """The container engine that publishes ``port`` on this host, or ``""``.
+
+    Such a port is forwarded to the container, so the host firewall's rules for incoming
+    connections do not decide who reaches it. Linux only, and needs root: without it
+    other users' processes cannot be read, and this is ``""``.
+    """
+    wanted = {f"socket:[{s.inode}]" for s in _all_listening() if s.port == port and s.inode}
+    if not wanted:
+        return ""
+    for comm in proc.glob("[0-9]*/comm"):
+        try:
+            # A process name need not be valid UTF-8; an odd one must not crash doctor.
+            name = comm.read_text(encoding="utf-8", errors="replace").strip()
+            engine = _ENGINES.get(name)
+            files = list((comm.parent / "fd").iterdir()) if engine else []
+        except OSError:  # the process ended, or it belongs to someone else
+            continue
+        if engine and any(_link(file) in wanted for file in files):
+            return engine
+    return ""
+
+
+def _link(path: Path) -> str:
+    try:
+        return os.readlink(path)
+    except OSError:  # closed since it was listed
+        return ""
 
 
 def bind_status(port: int) -> str:
