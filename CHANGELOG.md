@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
+`tinca-tag doctor`, run with `sudo`, now says whether the robot's `ufw` firewall lets the phone reach the bridge.
+
 ### Added
 
 - `doctor` run with `sudo` says whether the `ufw` firewall lets the phone reach the bridge: the port is allowed, it is blocked (exit code 1, with the commands that open it), or it depends on where the phone connects from, with the rules listed. When a rule cannot be judged, or Docker or Podman publishes the port, it says so instead of guessing. It only reads `ufw`'s files.
