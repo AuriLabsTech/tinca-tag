@@ -7,8 +7,8 @@ bridges) and returns a pure :class:`Diagnosis` -- an ordered list of typed
 every branch is unit-testable; the doctor vantage integration tests cover the two
 container-only modes.
 
-Remediation copy mirrors the Tinca "Troubleshooting connection" card (the single source
-of truth) so the two cannot drift.
+Tinca's Troubleshooting page (https://aurilabs.tech/tinca/docs/troubleshooting) shows this
+output and gives the same fixes by hand, so a change to the copy here needs one there.
 """
 
 from __future__ import annotations
@@ -297,13 +297,13 @@ def _missing_check(
             [
                 "Install ROS 2 and a bridge, then re-run. See:",
                 "  https://docs.ros.org/en/rolling/Installation.html",
-                "  https://aurilabs.tech/tinca/docs  (Troubleshooting connection)",
+                "  https://aurilabs.tech/tinca/docs/troubleshooting",
             ]
         )
 
     # An unpublished container port is invisible from the host, so "no bridge here" is
-    # often a containerized bridge that never reached the LAN (the troubleshooting
-    # card's port-publishing step).
+    # often a containerized bridge that never reached the LAN (the Troubleshooting
+    # page's Docker step).
     remediation.append(
         "If the bridge runs in a container, publish its port to the host (ports: "
         '["8765:8765"] / ["9090:9090"]) or use network_mode: host; an unpublished port '

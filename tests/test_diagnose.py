@@ -178,8 +178,8 @@ def test_no_bridge_not_installed_recommends_foxglove_apt():
 
 
 def test_no_bridge_mentions_container_publish():
-    # port-not-published surfaces here from the on-host vantage (the troubleshooting
-    # card's port-publishing step)
+    # port-not-published surfaces here from the on-host vantage (the Troubleshooting
+    # page's Docker step)
     rem = _remediation(_check(_diagnose(_none()), "bridge"))
     assert "network_mode: host" in rem
     assert "unpublished port" in rem
@@ -192,7 +192,9 @@ def test_no_ros_links_docs_without_apt_wall():
     assert "ros 2" in bridge.detail.lower()
     rem = _remediation(bridge)
     assert "apt install" not in rem  # no install wall when ROS is absent
-    assert "http" in rem  # a docs link instead
+    # docs links instead: how to install ROS 2, and Tinca's Troubleshooting page
+    assert "https://docs.ros.org/" in rem
+    assert "https://aurilabs.tech/tinca/docs/troubleshooting" in rem
 
 
 # --- no bridge: conditional false-negative hint ------------------------------

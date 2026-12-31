@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+### Changed
+
+- When `doctor` finds no ROS 2, it links to Tinca's Troubleshooting page, not to the front page of the docs.
+
 ## [0.3.0] - 2026-12-30
 
 `tinca-tag doctor`, run with `sudo`, now says whether the robot's `ufw` firewall lets the phone reach the bridge.
